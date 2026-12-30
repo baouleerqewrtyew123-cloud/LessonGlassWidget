@@ -1,0 +1,151 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glassschool-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Unit tests + debug & release APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android 16 (API 36) platform and build tools
+        run: |
+          # ubuntu-latest already ships Android SDK cmdline-tools; the old setup-android
+          # action is not used because it tries to install the removed "tools" package.
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found in $ANDROID_HOME" >&2
+            ls -la "$ANDROID_HOME" || true
+            exit 1
+          fi
+          echo "Using $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare release signing key (GitHub Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glassschool-release.jks"
+            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/glassschool-release.jks" >> "$GITHUB_ENV"
+            echo "Release signing key restored from repository secrets."
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "::warning::No KEYSTORE_BASE64 secret on a pull_request run: the release APK is debug-signed for this check only."
+          else
+            # Never silently fall back to the runner's one-off debug key: such an APK has a different
+            # signature on every run and cannot be installed over a previous build
+            # (INSTALL_FAILED_UPDATE_INCOMPATIBLE / "Приложение не установлено").
+            echo "::error::KEYSTORE_BASE64 secret is missing. Refusing to build an 'update' APK signed with a one-off runner debug key. Add repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD."
+            exit 1
+          fi
+
+      - name: Run unit tests and build APKs
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify release APK signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee apksigner.txt
+          if grep -q "CN=Android Debug" apksigner.txt; then
+            echo "::error::Release APK is signed with the Android Debug key — installing it over an existing build would fail."
+            exit 1
+          fi
+
+      - name: Collect APKs and checksums
+        run: |
+          mkdir -p dist
+          VERSION_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)"
+          echo "APP_VERSION=${VERSION_NAME}" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/debug/app-debug.apk dist/GlassSchool-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk "dist/GlassSchool-${VERSION_NAME}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt2 | sort -V | tail -1)"
+          {
+            echo "## GlassSchool — APK ready"
+            echo ""
+            echo "| File | Size |"
+            echo "| --- | ---: |"
+            ls -lh dist/*.apk | awk '{print "| `" $9 "` | " $5 " |"}'
+            echo ""
+            echo "Signer:"
+            echo '```'
+            grep -E "Signer #1 certificate (DN|SHA-256)" apksigner.txt || true
+            echo '```'
+            echo "Package info:"
+            echo '```'
+            "$AAPT2" dump badging "dist/GlassSchool-${VERSION_NAME}.apk" | grep -E "^(package|application-label|sdkVersion|targetSdkVersion|native-code)" || true
+            echo '```'
+            echo "Install: download the artifact, allow installation from unknown sources and open the APK. The release APK is signed with the project key and can be installed over previous GlassSchool builds."
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -lh dist
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassSchool-${{ github.sha }}
+          path: dist/*
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: GlassSchool-${{ github.sha }}
+          path: dist
+
+      - name: Create release with APK assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME="${GITHUB_REF_NAME#v}"
+          ls -lh dist
+          gh release create "${GITHUB_REF_NAME}" \
+            "dist/GlassSchool-${VERSION_NAME}.apk" \
+            "dist/GlassSchool-debug.apk" \
+            dist/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "GlassSchool ${GITHUB_REF_NAME}" \
+            --generate-notes

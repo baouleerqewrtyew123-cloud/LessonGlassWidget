@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Crimson Glass hero banners (EN/RU) and divider for LessonGlassWidget READMEs.
+"""Generates Crimson Glass hero banners (EN/RU) and divider for GlassSchool READMEs.
 
 Requires Pillow for text-width measurements. Run from the repository root:
     python3 tools/generate_banners.py
@@ -17,12 +17,12 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
-VERSION = "1.1.0"
+VERSION = "1.3.0"
 WIDTH, HEIGHT = 1280, 600
 
 TEXTS = {
     "en": {
-        "alt": "Lesson Glass Widget — Android 16 schedule widget in Crimson Glass style",
+        "alt": "GlassSchool — Android 16 schedule widget in Crimson Glass style",
         "eyebrow": "ANDROID 16 · SCHEDULE WIDGET · AI PHOTO IMPORT",
         "subtitle": [
             "Next lesson, day and live countdown",
@@ -43,7 +43,7 @@ TEXTS = {
         "strip": "Photo → schedule · Gemini · OpenAI",
     },
     "ru": {
-        "alt": "Lesson Glass Widget — виджет расписания для Android 16 в стиле Crimson Glass",
+        "alt": "GlassSchool — виджет расписания для Android 16 в стиле Crimson Glass",
         "eyebrow": "ANDROID 16 · ВИДЖЕТ РАСПИСАНИЯ · AI-ИМПОРТ ПО ФОТО",
         "subtitle": [
             "Следующий урок, день, отсчёт",
@@ -147,7 +147,7 @@ def make_hero(lang: str) -> str:
 <linearGradient id="gglassStroke" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".32" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/>
 </linearGradient>
-<linearGradient id="htitle" gradientUnits="userSpaceOnUse" x1="60" y1="100" x2="950" y2="230">
+<linearGradient id="htitle" gradientUnits="userSpaceOnUse" x1="60" y1="100" x2="1000" y2="230">
   <stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3e6e9"/><stop offset="1" stop-color="#ff8fa3"/>
 </linearGradient>
 <filter id="hblur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="82"/></filter>
@@ -168,7 +168,7 @@ def make_hero(lang: str) -> str:
 <rect x="56" y="17.5" width="480" height="1.4" rx=".7" fill="#fff" opacity=".32"/>
 <text x="62" y="98" font-family="ui-monospace, 'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="28" letter-spacing="2.7" fill="#ff8fa3">{esc(t["eyebrow"])}</text>
 <g filter="url(#hdrop)">
-<text x="58" y="212" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="122" font-weight="800" letter-spacing="-1.5" fill="url(#htitle)">Lesson Glass</text>
+<text x="58" y="210" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="140" font-weight="800" letter-spacing="-2.5" fill="url(#htitle)">GlassSchool</text>
 </g>
 <rect x="62" y="238" width="104" height="5" rx="2.5" fill="#ff8fa3" opacity=".75"/>
 {subtitle}

@@ -5,17 +5,17 @@
 </div>
 
 <div align="center">
-  <img src="assets/hero-ru.svg" width="100%" alt="Lesson Glass Widget — виджет расписания для Android 16 в стиле Crimson Glass">
+  <img src="assets/hero-ru.svg" width="100%" alt="GlassSchool — виджет расписания для Android 16 в стиле Crimson Glass">
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/LessonGlassWidget/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.2.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.2.0"></a>
-  <a href="https://github.com/baouleerqewrtyew123-cloud/LessonGlassWidget/actions/workflows/android.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/LessonGlassWidget/actions/workflows/android.yml/badge.svg" alt="Сборка APK"></a>
+  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.3.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.3.0"></a>
+  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/actions/workflows/build.yml/badge.svg" alt="Сборка APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-2.1.21-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin 2.1.21">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-16%20(API%2036)-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 16 (API 36)">
-  <img src="https://img.shields.io/badge/VERSION-1.2.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.2.0">
+  <img src="https://img.shields.io/badge/VERSION-1.3.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.3.0">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
 </p>
 
@@ -23,7 +23,7 @@
   <img src="assets/divider.svg" width="100%" alt="">
 </div>
 
-**Lesson Glass Widget** — Android-виджет расписания уроков на главном экране в авторском стиле Crimson Glass / Liquid Glass с AI-импортом по фото. Показывает текущий или следующий урок, день и живой отсчёт до звонка, перемены или конца уроков. Kotlin + Jetpack Compose, 10 тем, импорт своих шрифтов, размер текста 80–140% и формат времени 12/24 ч. Без Android Studio, рекламы и трекеров.
+**GlassSchool** — Android-виджет расписания уроков на главном экране в авторском стиле Crimson Glass / Liquid Glass с AI-импортом по фото. Показывает текущий или следующий урок, день и живой отсчёт до звонка, перемены или конца уроков. Kotlin + Jetpack Compose, 10 тем, импорт своих шрифтов, размер текста 80–140% и формат времени 12/24 ч. Без Android Studio, рекламы и трекеров.
 
 ![Все 10 тем — концепт-превью](docs/preview-widget.png)
 
@@ -70,12 +70,14 @@
 
 ## Скачать APK
 
-1. Откройте [последний релиз](https://github.com/baouleerqewrtyew123-cloud/LessonGlassWidget/releases/latest) и скачайте `LessonGlassWidget-1.2.0.apk` (release-сборка, подписана ключом проекта из GitHub Secrets; `debug`-APK лежит рядом).
+1. Откройте [последний релиз](https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest) и скачайте `GlassSchool-1.3.0.apk` (release-сборка, подписана ключом проекта из GitHub Secrets; рядом лежит `GlassSchool-debug.apk`).
 2. Разрешите установку из неизвестных источников и откройте файл.
-3. Добавьте виджет: удерживайте палец на рабочем столе → **Виджеты** → **Lesson Glass** → перетащите «Расписание · Lesson Glass».
+3. Добавьте виджет: удерживайте палец на рабочем столе → **Виджеты** → **GlassSchool** → перетащите «Расписание · GlassSchool».
 4. Откройте приложение → **AI-импорт** → выберите фото → **Распознать и сохранить**.
 
-APK также собирается как артефакт каждого запуска workflow: вкладка **Actions** → последний успешный run → **Artifacts** → `LessonGlassWidget-<sha>`.
+> **Переименование в v1.3.0.** Lesson Glass Widget теперь называется **GlassSchool** и использует пакет `com.glassschool.widget`, поэтому ставится отдельным приложением рядом со старым: удалите старую сборку Lesson Glass, установите GlassSchool и заново добавьте виджет. Все сборки GlassSchool подписываются одним и тем же ключом проекта, так что следующие версии будут ставиться обычным обновлением, без удаления.
+
+APK также собирается как артефакт каждого запуска workflow: вкладка **Actions** → последний успешный run → **Artifacts** → `GlassSchool-<sha>`.
 
 Требования: Android 8.0+ (API 26+), цель — Android 16 (API 36). Для AI-импорта нужен интернет и API-ключ.
 
@@ -102,7 +104,7 @@ APK также собирается как артефакт каждого за�
 ### Структура
 
 ```
-app/src/main/java/com/lessonglass/widget/
+app/src/main/java/com/glassschool/widget/
 ├── MainActivity.kt, MainViewModel.kt
 ├── ai/
 │   ├── AiScheduleParser.kt      # терпимый парсер JSON от LLM
@@ -115,7 +117,7 @@ app/src/main/java/com/lessonglass/widget/
 │   ├── VacationModels.kt, VacationJson.kt
 │   ├── AiSettings.kt, SecretStore.kt, ScheduleRepository.kt
 ├── ui/
-│   ├── LessonGlassApp.kt, ScheduleScreen.kt
+│   ├── GlassSchoolApp.kt, ScheduleScreen.kt
 │   ├── ImportScreen.kt, SettingsScreen.kt, Components.kt
 │   └── theme/Theme.kt
 └── widget/
@@ -125,14 +127,15 @@ app/src/main/java/com/lessonglass/widget/
 
 ### GitHub Actions: сборка без Android Studio
 
-В репозитории нет и не требуется Android Studio. Всё делает [`.github/workflows/android.yml`](.github/workflows/android.yml):
+В репозитории нет и не требуется Android Studio. Всё делает [`.github/workflows/build.yml`](.github/workflows/build.yml):
 
 1. JDK 17 (Temurin) + Android command-line tools + `platforms;android-36` + `build-tools;36.0.0`.
-2. Восстановление keystore из секрета `KEYSTORE_BASE64` (если секрет не задан, release подписывается debug-ключом runner'а).
+2. Восстановление keystore из секрета `KEYSTORE_BASE64`. **Если секрет отсутствует, сборка падает** (предупреждение допускается только для `pull_request`): workflow больше никогда не подписывает релиз одноразовым debug-ключом runner'а — такой APK имеет другую подпись на каждом запуске и не ставится поверх предыдущей сборки.
 3. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease`.
-4. Публикация `LessonGlassWidget-<версия>.apk` (версия берётся из `app/build.gradle.kts`), `LessonGlassWidget-debug.apk` и `SHA256SUMS.txt` в артефакт и (для тега `v*`) в GitHub Release.
+4. Проверка подписи release-APK (`apksigner --print-certs`): сборка падает, если подписант содержит `CN=Android Debug` — именно это даёт `INSTALL_FAILED_UPDATE_INCOMPATIBLE` («Приложение не установлено») при установке поверх уже установленного приложения.
+5. Публикация `GlassSchool-<версия>.apk` (версия берётся из `app/build.gradle.kts`), `GlassSchool-debug.apk` и `SHA256SUMS.txt` в артефакт и (для тега `v*`) в GitHub Release.
 
-Секреты репозитория для стабильной подписи: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Без них сборка тоже проходит, но релизный APK получит одноразовый debug-ключ (обновление поверх старой установки может потребовать удаления приложения).
+Секреты репозитория для стабильной подписи: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Для этого репозитория они уже настроены; храните резервную копию keystore — при его потере следующие сборки получат другую подпись, и пользователям придётся удалять приложение перед обновлением.
 
 Локальная сборка (если есть JDK 17 и Android SDK с API 36):
 
@@ -144,11 +147,12 @@ app/src/main/java/com/lessonglass/widget/
 
 ## Тесты
 
-`app/src/test/...` — 21 JVM-тест без Android-эмулятора:
+`app/src/test/...` — 30 JVM-тестов без Android-эмулятора:
 
 - `ScheduleEngineTest` — все фазы (до школы, урок, перемена, последний урок, после уроков, выходной, пустое расписание), точные границы звонков, таргеты отсчёта, 12-часовой вывод;
 - `AiScheduleParserTest` — markdown-фенсы, русские дни, `Пн`/`ср`/числа, `time_range`, секунды во времени, отсутствующий конец (по умолчанию +45 мин), вложенные обёртки, мусор в ответе;
-- `ScheduleJsonTest` — сериализация, очистка, парсинг дней/времени/кабинетов, склонения, форматы `8:30 AM`, `12:30 PM`, `1:45 p.m.`.
+- `ScheduleJsonTest` — сериализация, очистка, парсинг дней/времени/кабинетов, склонения, форматы `8:30 AM`, `12:30 PM`, `1:45 p.m.`;
+- `VacationTest` — свои даты каникул, фазы «скоро/идут/закончились», отсчёт дней и до первого урока после каникул, JSON каникул.
 
 ## Приватность и ограничения
 
@@ -161,4 +165,4 @@ app/src/main/java/com/lessonglass/widget/
 
 ## Лицензия
 
-Проект распространяется под лицензией **GPL-3.0-or-later** — см. [LICENSE](LICENSE). Вы можете использовать, изучать, изменять и распространять Lesson Glass Widget; любая изменённая версия, которую вы распространяете, должна оставаться свободной на тех же условиях.
+Проект распространяется под лицензией **GPL-3.0-or-later** — см. [LICENSE](LICENSE). Вы можете использовать, изучать, изменять и распространять GlassSchool; любая изменённая версия, которую вы распространяете, должна оставаться свободной на тех же условиях.

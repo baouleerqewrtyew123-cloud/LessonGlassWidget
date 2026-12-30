@@ -333,7 +333,7 @@ def make_docs_preview() -> None:
     page = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
     d = ImageDraw.Draw(page)
-    d.text((64, 48), "Lesson Glass Widget", font=font(54, bold=True), fill=(255, 255, 255, 245))
+    d.text((64, 48), "GlassSchool", font=font(54, bold=True), fill=(255, 255, 255, 245))
     d.text(
         (66, 116),
         "Android 16 · Kotlin · 7 фото за импорт · шрифт, размер и 12/24 ч · 10 тем",

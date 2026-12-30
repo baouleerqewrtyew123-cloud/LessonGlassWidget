@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LessonGlassWidget"
+rootProject.name = "GlassSchool"
 include(":app")
