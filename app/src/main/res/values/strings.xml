@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lesson Glass</string>
+    <string name="widget_name">Расписание · Lesson Glass</string>
+    <string name="widget_description">Следующий урок, день и живой отсчёт до звонка, перемены или начала занятий</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">#08090D</color>
+    <color name="ic_launcher_background">#0B0C11</color>
+    <color name="widget_accent_graphite">#DCE8FF</color>
+    <color name="widget_accent_crimson">#FF5C7A</color>
+    <color name="widget_accent_blue">#66B8FF</color>
+    <color name="widget_accent_purple">#C49BFF</color>
+    <color name="widget_accent_green">#6EF0AE</color>
+    <color name="widget_accent_orange">#FFAE6B</color>
+    <color name="widget_accent_yellow">#FFE066</color>
+    <color name="widget_accent_teal">#5EEAD4</color>
+    <color name="widget_accent_pink">#FF8FD0</color>
+    <color name="widget_accent_minimal">#F2F2F2</color>
+</resources>
