@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassschool.widget.R
 import com.glassschool.widget.reminders.ReminderNotifier
+import com.glassschool.widget.ui.theme.GlassCard
 import com.glassschool.widget.ui.theme.LiquidBackground
 import com.glassschool.widget.ui.theme.LocalGlassPalette
 
