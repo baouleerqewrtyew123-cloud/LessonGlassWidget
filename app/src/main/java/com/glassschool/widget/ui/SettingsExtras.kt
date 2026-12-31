@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.glassschool.widget.core.formatReminderOffset
 import com.glassschool.widget.data.AppBackgroundMode
 import com.glassschool.widget.data.BackgroundSettings

@@ -3,6 +3,7 @@ package com.glassschool.widget.ui.theme
 import android.graphics.Typeface
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
