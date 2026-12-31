@@ -260,57 +260,57 @@ fun GlassSchoolTheme(
 ) {
     val target = paletteFor(theme)
     val transition = updateTransition(targetState = target, label = "palette_transition")
-    val background by transition.animateColor(
+    val paletteBackground by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_background",
     ) { state -> state.background }
-    val surfaceSolid by transition.animateColor(
+    val paletteSurfaceSolid by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_surface",
     ) { state -> state.surfaceSolid }
-    val accent by transition.animateColor(
+    val paletteAccent by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_accent",
     ) { state -> state.accent }
-    val accentSecondary by transition.animateColor(
+    val paletteAccentSecondary by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_accent_secondary",
     ) { state -> state.accentSecondary }
-    val onAccent by transition.animateColor(
+    val paletteOnAccent by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_on_accent",
     ) { state -> state.onAccent }
-    val glassTop by transition.animateColor(
+    val paletteGlassTop by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_glass_top",
     ) { state -> state.glassTop }
-    val glassBottom by transition.animateColor(
+    val paletteGlassBottom by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_glass_bottom",
     ) { state -> state.glassBottom }
-    val glassBorder by transition.animateColor(
+    val paletteGlassBorder by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_glass_border",
     ) { state -> state.glassBorder }
-    val blobPrimary by transition.animateColor(
+    val paletteBlobPrimary by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_blob_primary",
     ) { state -> state.blobPrimary }
-    val blobSecondary by transition.animateColor(
+    val paletteBlobSecondary by transition.animateColor(
         transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
         label = "palette_blob_secondary",
     ) { state -> state.blobSecondary }
     val palette = GlassPalette(
-        background = background,
-        surfaceSolid = surfaceSolid,
-        accent = accent,
-        accentSecondary = accentSecondary,
-        onAccent = onAccent,
-        glassTop = glassTop,
-        glassBottom = glassBottom,
-        glassBorder = glassBorder,
-        blobPrimary = blobPrimary,
-        blobSecondary = blobSecondary,
+        background = paletteBackground,
+        surfaceSolid = paletteSurfaceSolid,
+        accent = paletteAccent,
+        accentSecondary = paletteAccentSecondary,
+        onAccent = paletteOnAccent,
+        glassTop = paletteGlassTop,
+        glassBottom = paletteGlassBottom,
+        glassBorder = paletteGlassBorder,
+        blobPrimary = paletteBlobPrimary,
+        blobSecondary = paletteBlobSecondary,
         minimal = target.minimal,
     )
     val colorScheme = darkColorScheme(
