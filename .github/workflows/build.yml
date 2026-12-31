@@ -130,6 +130,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
       - name: Download built APKs
         uses: actions/download-artifact@v4
         with:
@@ -142,10 +145,20 @@ jobs:
         run: |
           VERSION_NAME="${GITHUB_REF_NAME#v}"
           ls -lh dist
-          gh release create "${GITHUB_REF_NAME}" \
-            "dist/GlassSchool-${VERSION_NAME}.apk" \
-            "dist/GlassSchool-debug.apk" \
-            dist/SHA256SUMS.txt \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "GlassSchool ${GITHUB_REF_NAME}" \
-            --generate-notes
+          NOTES_FILE="docs/release-notes-${GITHUB_REF_NAME}.md"
+          ASSETS=(
+            "dist/GlassSchool-${VERSION_NAME}.apk"
+            "dist/GlassSchool-debug.apk"
+            dist/SHA256SUMS.txt
+          )
+          if [ -f "$NOTES_FILE" ]; then
+            gh release create "${GITHUB_REF_NAME}" "${ASSETS[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "GlassSchool ${GITHUB_REF_NAME}" \
+              --notes-file "$NOTES_FILE"
+          else
+            gh release create "${GITHUB_REF_NAME}" "${ASSETS[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "GlassSchool ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

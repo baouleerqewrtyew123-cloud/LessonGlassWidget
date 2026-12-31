@@ -17,7 +17,7 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 WIDTH, HEIGHT = 1280, 600
 
 TEXTS = {
@@ -27,7 +27,7 @@ TEXTS = {
         "subtitle": [
             "Next lesson, day and live countdown",
             "to the bell, break and end of school",
-            "AI photo import · 10 glass themes",
+            "AI import · reminders · own background",
         ],
         "badges1": [
             (f"v{VERSION}", True, None),
@@ -36,7 +36,7 @@ TEXTS = {
         ],
         "badges2": [
             ("Kotlin · Compose", False, "#e0233f"),
-            ("7 photos", False, "#ffb3c1"),
+            ("Reminders", False, "#ffb3c1"),
             ("GPL-3.0", False, "#f5c2e7"),
         ],
         "ai_pill": "AI · 7 PHOTOS",
@@ -48,7 +48,7 @@ TEXTS = {
         "subtitle": [
             "Следующий урок, день, отсчёт",
             "до звонка, перемены и конца уроков",
-            "AI-импорт по фото · 10 тем",
+            "AI-импорт · напоминания · свой фон",
         ],
         "badges1": [
             (f"v{VERSION}", True, None),
@@ -57,7 +57,7 @@ TEXTS = {
         ],
         "badges2": [
             ("Kotlin · Compose", False, "#e0233f"),
-            ("7 фото", False, "#ffb3c1"),
+            ("Напоминания", False, "#ffb3c1"),
             ("GPL-3.0", False, "#f5c2e7"),
         ],
         "ai_pill": "AI · 7 ФОТО",

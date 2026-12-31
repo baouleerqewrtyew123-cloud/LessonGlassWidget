@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.3.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.3.0"></a>
+  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.4.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.4.0"></a>
   <a href="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/GlassSchool/actions/workflows/build.yml/badge.svg" alt="Сборка APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-2.1.21-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin 2.1.21">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-16%20(API%2036)-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 16 (API 36)">
-  <img src="https://img.shields.io/badge/VERSION-1.3.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.3.0">
+  <img src="https://img.shields.io/badge/VERSION-1.4.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.4.0">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
 </p>
 
@@ -23,11 +23,20 @@
   <img src="assets/divider.svg" width="100%" alt="">
 </div>
 
-**GlassSchool** — Android-виджет расписания уроков на главном экране в авторском стиле Crimson Glass / Liquid Glass с AI-импортом по фото. Показывает текущий или следующий урок, день и живой отсчёт до звонка, перемены или конца уроков. Kotlin + Jetpack Compose, 10 тем, импорт своих шрифтов, размер текста 80–140% и формат времени 12/24 ч. Без Android Studio, рекламы и трекеров.
+**GlassSchool** — Android-виджет расписания уроков на главном экране в авторском стиле Crimson Glass / Liquid Glass с AI-импортом по фото. Показывает текущий или следующий урок, день и живой отсчёт до звонка, перемены или конца уроков. Kotlin + Jetpack Compose, 10 тем, импорт своих шрифтов, размер текста 80–140% и формат времени 12/24 ч — плюс обучение при первом запуске, выходные с собственным текстом, напоминания о школе и свой фон с матовым стеклом. Без Android Studio, рекламы и трекеров.
 
-![Все 10 тем — концепт-превью](docs/preview-widget.png)
+![Все 10 тем — превью](docs/preview-widget.png)
 
-> Изображение выше — концепт-превью всех 10 тем, сгенерированное `tools/generate_assets.py`.
+> Превью всех тем сгенерировано `tools/generate_assets.py`.
+
+## Что нового в 1.4.0
+
+- 🧭 **Обучение** при первом запуске: как заполнить расписание, добавить виджет, разрешить уведомления и настроить фон; можно пройти заново из настроек.
+- 🔢 **Отсчёт в днях и часах** — «15 дней 8 ч» вместо «368:15:20»; крупный отсчёт — главный элемент карточки «Сегодня» и виджета.
+- 🌴 **Выходные** со своим текстом (даты, периоды и дни недели): виджет пишет «Сегодня выходной — отдыхай» и считает время до следующего учебного дня.
+- 🔔 **Напоминания** перед первым уроком: за 15–120 минут, свой текст вроде «Пора выходить в школу и собрать портфель».
+- 🖼 **Свой фон**: фото на фоне приложения с размытием, затемнением и плотностью стекла; фон виджета — тема, **прозрачный** (видны обои) или то же фото с размытием.
+- 🧹 **Чистка**: новое хранилище `glass_school_prefs` с миграцией, убраны оставшиеся идентификаторы Lesson Glass и TODO.
 
 ## Что умеет
 
@@ -47,6 +56,31 @@
 - **10 тем:** Glass Dark, Crimson Glass, Blue Glass, Violet Glass, Emerald Glass, Orange Glass, Solar Glass (жёлтая), Teal Glass, Rose Glass и Minimal. Тема меняет палитру приложения, фон и акцент виджета.
 - **Формат времени 24 ч / 12 ч (AM/PM):** применяется к расписанию, карточке «сегодня», результату AI-импорта, редактору уроков и виджету.
 - **Размер текста 80–140%:** слайдер в настройках; масштабирует интерфейс приложения и подписи/отсчёт на виджете.
+
+### Обучение при первом запуске
+
+- При первом запуске открывается приветственный тур из 5 шагов: что умеет приложение, как заполнить расписание (AI-импорт по фото или вручную), как добавить виджет, разрешить уведомления и настроить свой фон.
+- Кнопки на шагах сразу открывают AI-импорт, ручное расписание или настройки.
+- Пройти обучение заново: **Настройки → Пройти обучение заново**.
+
+### Выходные с собственным текстом
+
+- В **Настройки → Выходные** включите дни недели (например, субботу) и добавьте любые даты или периоды.
+- Задайте свой текст для виджета (по умолчанию: «Сегодня выходной — отдыхай»).
+- В выходной виджет крупно показывает сообщение и отсчёт до следующего учебного дня (в днях и часах). Активные каникулы приоритетнее выходных.
+
+### Напоминания и уведомления
+
+- Включите **Настройки → Напоминания** и выберите, за сколько до первого урока присылать уведомление: 15 / 30 / 45 / 60 / 90 / 120 минут.
+- Напишите свой текст, например «Пора выходить в школу и собрать портфель». В уведомлении есть время урока и предмет.
+- Напоминания пропускают выходные без уроков, каникулы и отмеченные выходные, пересоздаются после перезагрузки, обновления приложения и смены часового пояса.
+- Используются точные будильники (`SCHEDULE_EXACT_ALARM`), если система разрешает, иначе — idle-safe. На Android 13+ приложение запрашивает разрешение на уведомления.
+
+### Свой фон, матовое стекло и прозрачный виджет
+
+- **Настройки → Фон и стекло**: «Тема» или «Своё фото». Для фото настраиваются размытие (0–40), затемнение (0–80%) и **плотность стекла** карточек (35–100%).
+- Режимы фона виджета: **Тема** (10 стеклянных тем), **Прозрачный** (виджет становится полупрозрачным и показывает обои рабочего стола) или **Своё фото** (то же фото со своими слайдерами размытия и затемнения; картинка обрабатывается на устройстве в скруглённый bitmap).
+- Фото копируется в приватное хранилище приложения и никуда не отправляется.
 
 ### AI-импорт расписания по фото
 
@@ -70,7 +104,7 @@
 
 ## Скачать APK
 
-1. Откройте [последний релиз](https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest) и скачайте `GlassSchool-1.3.0.apk` (release-сборка, подписана ключом проекта из GitHub Secrets; рядом лежит `GlassSchool-debug.apk`).
+1. Откройте [последний релиз](https://github.com/baouleerqewrtyew123-cloud/GlassSchool/releases/latest) и скачайте `GlassSchool-1.4.0.apk` (release-сборка, подписана ключом проекта из GitHub Secrets; рядом лежит `GlassSchool-debug.apk`).
 2. Разрешите установку из неизвестных источников и откройте файл.
 3. Добавьте виджет: удерживайте палец на рабочем столе → **Виджеты** → **GlassSchool** → перетащите «Расписание · GlassSchool».
 4. Откройте приложение → **AI-импорт** → выберите фото → **Распознать и сохранить**.
@@ -111,18 +145,22 @@ app/src/main/java/com/glassschool/widget/
 │   ├── ImagePreparer.kt         # фото → JPEG Base64 (1600 px, EXIF)
 │   └── ScheduleAiClient.kt      # Gemini + OpenAI-compatible
 ├── core/
-│   └── ScheduleEngine.kt        # чистая логика фаз и таргетов для отсчёта
+│   ├── ScheduleEngine.kt        # фазы, таргеты отсчёта, следующее напоминание
+│   └── CountdownFormat.kt       # формат «дни + часы»
 ├── data/
-│   ├── Models.kt, AppearanceSettings.kt, ScheduleJson.kt
+│   ├── Models.kt, AppearanceSettings.kt, BackgroundSettings.kt
+│   ├── DayOffModels.kt, ReminderSettings.kt, ScheduleJson.kt
 │   ├── VacationModels.kt, VacationJson.kt
 │   ├── AiSettings.kt, SecretStore.kt, ScheduleRepository.kt
+├── reminders/
+│   ├── ReminderScheduler.kt, ReminderReceiver.kt, ReminderNotifier.kt
 ├── ui/
-│   ├── GlassSchoolApp.kt, ScheduleScreen.kt
-│   ├── ImportScreen.kt, SettingsScreen.kt, Components.kt
-│   └── theme/Theme.kt
+│   ├── GlassSchoolApp.kt, OnboardingScreen.kt, ScheduleScreen.kt
+│   ├── ImportScreen.kt, SettingsScreen.kt, SettingsExtras.kt
+│   └── Components.kt, theme/Theme.kt
 └── widget/
     ├── ScheduleWidgetProvider.kt, WidgetRenderer.kt
-    ├── WidgetAlarmScheduler.kt, WidgetSystemReceiver.kt
+    ├── WidgetBackgrounds.kt, WidgetAlarmScheduler.kt, WidgetSystemReceiver.kt
 ```
 
 ### GitHub Actions: сборка без Android Studio
@@ -133,7 +171,7 @@ app/src/main/java/com/glassschool/widget/
 2. Восстановление keystore из секрета `KEYSTORE_BASE64`. **Если секрет отсутствует, сборка падает** (предупреждение допускается только для `pull_request`): workflow больше никогда не подписывает релиз одноразовым debug-ключом runner'а — такой APK имеет другую подпись на каждом запуске и не ставится поверх предыдущей сборки.
 3. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease`.
 4. Проверка подписи release-APK (`apksigner --print-certs`): сборка падает, если подписант содержит `CN=Android Debug` — именно это даёт `INSTALL_FAILED_UPDATE_INCOMPATIBLE` («Приложение не установлено») при установке поверх уже установленного приложения.
-5. Публикация `GlassSchool-<версия>.apk` (версия берётся из `app/build.gradle.kts`), `GlassSchool-debug.apk` и `SHA256SUMS.txt` в артефакт и (для тега `v*`) в GitHub Release.
+5. Публикация `GlassSchool-<версия>.apk` (версия берётся из `app/build.gradle.kts`), `GlassSchool-debug.apk` и `SHA256SUMS.txt` в артефакт и (для тега `v*`) в GitHub Release. Описание релиза берётся из `docs/release-notes-<tag>.md`, если этот файл есть.
 
 Секреты репозитория для стабильной подписи: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Для этого репозитория они уже настроены; храните резервную копию keystore — при его потере следующие сборки получат другую подпись, и пользователям придётся удалять приложение перед обновлением.
 
@@ -147,12 +185,15 @@ app/src/main/java/com/glassschool/widget/
 
 ## Тесты
 
-`app/src/test/...` — 30 JVM-тестов без Android-эмулятора:
+`app/src/test/...` — 44 JVM-теста без Android-эмулятора. **Все тесты проходят** в CI, а приложение **проверено на реальном устройстве (Android 16)**:
 
 - `ScheduleEngineTest` — все фазы (до школы, урок, перемена, последний урок, после уроков, выходной, пустое расписание), точные границы звонков, таргеты отсчёта, 12-часовой вывод;
 - `AiScheduleParserTest` — markdown-фенсы, русские дни, `Пн`/`ср`/числа, `time_range`, секунды во времени, отсутствующий конец (по умолчанию +45 мин), вложенные обёртки, мусор в ответе;
 - `ScheduleJsonTest` — сериализация, очистка, парсинг дней/времени/кабинетов, склонения, форматы `8:30 AM`, `12:30 PM`, `1:45 p.m.`;
-- `VacationTest` — свои даты каникул, фазы «скоро/идут/закончились», отсчёт дней и до первого урока после каникул, JSON каникул.
+- `VacationTest` — свои даты каникул, фазы «скоро/идут/закончились», отсчёт дней и до первого урока после каникул, JSON каникул;
+- `DayOffTest` — дни недели и даты-выходные, JSON, свой текст на виджете, приоритет каникул;
+- `ReminderTest` — время напоминания до первого урока, пропуск выходных и каникул, пустое расписание;
+- `CountdownFormatTest` — формат «дни + часы», короткий таймер, подписи интервалов напоминаний.
 
 ## Приватность и ограничения
 
@@ -160,7 +201,8 @@ app/src/main/java/com/glassschool/widget/
 - Ключи API шифруются Android Keystore. При сбросе данных приложения или потере ключа Keystore ключи придётся ввести заново.
 - Фото расписания отправляются напрямую выбранному провайдеру AI (Google/OpenAI/OpenRouter/ваш сервер). Не отправляйте документы, которые нельзя передавать третьим лицам.
 - AI может ошибиться в названии, времени или дне — проверяйте импортированное расписание.
-- Точные будильники не запрашиваются: если система не разрешает их приложению, переключение фазы на виджете в режиме Doze может задержаться; сам отсчёт `Chronometer` при этом продолжает идти, а кнопка `↻` обновляет состояние мгновенно.
+- Точные будильники опциональны: приложение объявляет `SCHEDULE_EXACT_ALARM` и даёт кнопку перехода в настройки; если система не разрешает точные будильники, напоминания и смена фаз на виджете в Doze могут немного задержаться, сам отсчёт `Chronometer` при этом продолжает идти, а кнопка `↻` обновляет виджет мгновенно.
+- Своё фото фона, расписание, выходные, каникулы и настройки напоминаний хранятся локально на устройстве. Уведомления только локальные (без push-сервера).
 - Release-сборка намеренно без R8/сжатия ресурсов, чтобы CI-артефакт был предсказуем без прогона на эмуляторе.
 
 ## Лицензия

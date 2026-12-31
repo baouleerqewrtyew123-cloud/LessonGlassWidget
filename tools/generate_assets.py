@@ -336,7 +336,7 @@ def make_docs_preview() -> None:
     d.text((64, 48), "GlassSchool", font=font(54, bold=True), fill=(255, 255, 255, 245))
     d.text(
         (66, 116),
-        "Android 16 · Kotlin · 7 фото за импорт · шрифт, размер и 12/24 ч · 10 тем",
+        "Android 16 · Kotlin · 10 тем · напоминания · выходные · свой фон · 12/24 ч",
         font=font(22),
         fill=(255, 255, 255, 150),
     )
