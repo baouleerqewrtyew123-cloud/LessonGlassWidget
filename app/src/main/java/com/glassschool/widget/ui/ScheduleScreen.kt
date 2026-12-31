@@ -1,6 +1,7 @@
 package com.glassschool.widget.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassschool.widget.core.ScheduleEngine
 import com.glassschool.widget.core.WidgetState
+import com.glassschool.widget.core.formatDaysHours
+import com.glassschool.widget.core.formatShortClock
+import com.glassschool.widget.data.DayOffSettings
 import com.glassschool.widget.data.Lesson
 import com.glassschool.widget.data.Schedule
 import com.glassschool.widget.data.TimeFormat
@@ -81,6 +85,7 @@ private data class EditorTarget(val day: Weekday, val original: Lesson?)
 fun ScheduleScreen(
     schedule: Schedule,
     vacations: List<VacationPeriod>,
+    dayOffs: DayOffSettings,
     timeFormat: TimeFormat,
     onSaveLesson: (Weekday, Lesson?, Lesson) -> Unit,
     onDeleteLesson: (Weekday, Lesson) -> Unit,
@@ -93,8 +98,8 @@ fun ScheduleScreen(
             delay(1_000L)
         }
     }
-    val state = remember(schedule, now, timeFormat, vacations) {
-        ScheduleEngine.stateAt(schedule, now, timeFormat, vacations)
+    val state = remember(schedule, now, timeFormat, vacations, dayOffs) {
+        ScheduleEngine.stateAt(schedule, now, timeFormat, vacations, dayOffs)
     }
     val today = now.toLocalDate()
     val todayTitle = remember(today) { formatTodayTitle(today) }
@@ -198,7 +203,6 @@ fun ScheduleScreen(
 }
 
 private fun formatTodayTitle(date: LocalDate): String {
-// TODO: локаль брать из настроек — сейчас всегда ru
     val formatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru"))
     return date.format(formatter).replaceFirstChar { it.uppercaseChar() }
 }
@@ -209,17 +213,28 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
     val remaining = state.targetAtMillis?.let { target ->
         (target - now.toInstant().toEpochMilli()).coerceAtLeast(0L)
     }
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    val dayMs = 24L * 60L * 60L * 1000L
+    val bigCountdown = when {
+        remaining == null -> state.vacationBigText.ifBlank { "—" }
+        remaining >= dayMs -> formatDaysHours(remaining)
+        else -> formatShortClock(remaining)
+    }
+    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Dot(color = palette.accent)
-            Spacer(Modifier.width(7.dp))
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.accent),
+            )
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = state.dayLabel,
                 color = Color.White.copy(alpha = 0.72f),
-                fontSize = 10.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.1.sp,
                 maxLines = 1,
@@ -228,32 +243,42 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
             )
             RowBadge(text = if (state.targetAtMillis != null) "LIVE" else "AI")
         }
-        Spacer(Modifier.size(9.dp))
+        Spacer(Modifier.size(10.dp))
         Text(
             text = state.hero,
             color = Color.White,
-            fontSize = 26.sp,
-            lineHeight = 31.sp,
+            fontSize = 28.sp,
+            lineHeight = 33.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (state.details.isNotBlank()) {
-            Spacer(Modifier.size(4.dp))
+            Spacer(Modifier.size(5.dp))
             Text(
                 text = state.details,
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 13.sp,
-                maxLines = 1,
+                color = Color.White.copy(alpha = 0.62f),
+                fontSize = 13.5.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.size(15.dp))
+        Spacer(Modifier.size(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            val blockShape = RoundedCornerShape(20.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1.15f)
+                    .clip(blockShape)
+                    .background(palette.accent.copy(alpha = 0.10f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.24f), blockShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            ) {
                 Text(
                     text = state.countdownLabel,
                     color = palette.accent,
@@ -265,19 +290,16 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                 )
                 Spacer(Modifier.size(3.dp))
                 Text(
-                    text = remaining?.let { formatCountdown(it) }
-                        ?: state.vacationBigText.ifBlank { "—" },
+                    text = bigCountdown,
                     color = Color.White,
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
+                    fontSize = if (bigCountdown.length > 9) 28.sp else 36.sp,
+                    lineHeight = 40.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.End,
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.nextLabel,
                     color = Color.White.copy(alpha = 0.5f),
@@ -285,16 +307,16 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.0.sp,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.size(4.dp))
                 Text(
                     text = state.nextText,
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = 13.5.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.End,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -365,18 +387,6 @@ private fun VacationCountdownCard(status: VacationStatus) {
                 maxLines = 1,
             )
         }
-    }
-}
-
-private fun formatCountdown(milliseconds: Long): String {
-    val totalSeconds = milliseconds / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
     }
 }
 

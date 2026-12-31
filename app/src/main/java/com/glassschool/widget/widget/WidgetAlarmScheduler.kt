@@ -8,37 +8,62 @@ import android.os.Build
 import com.glassschool.widget.core.ScheduleEngine
 import com.glassschool.widget.data.ScheduleRepository
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * Wakes the widget exactly at the next bell when the system allows exact alarms, otherwise uses
- * an inexact idle-safe alarm. A 6-hour fallback keeps the widget fresh even on long weekends.
+ * an inexact idle-safe alarm. While the countdown is shown as "N дн M ч", the widget is refreshed
+ * every hour and switches to the live Chronometer when less than 24 hours remain.
  */
 object WidgetAlarmScheduler {
     private const val REQUEST_CODE = 4107
     private const val FALLBACK_INTERVAL_MS = 6 * 60 * 60 * 1000L
     private const val TRANSITION_PADDING_MS = 1_500L
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
 
     fun schedule(context: Context) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = tickIntent(appContext)
-        val nowMs = System.currentTimeMillis()
+        val now = ZonedDateTime.now()
+        val nowMs = now.toInstant().toEpochMilli()
         val repository = ScheduleRepository(appContext)
         val vacations = repository.loadVacations()
-        val nextTransition = ScheduleEngine.nextTransitionMillis(
-            repository.loadSchedule(),
-            ZonedDateTime.now(),
-            vacations,
+        val dayOffs = repository.loadDayOffs()
+        val state = ScheduleEngine.stateAt(
+            schedule = repository.loadSchedule(),
+            now = now,
+            timeFormat = repository.loadAppearance().timeFormat,
+            vacations = vacations,
+            dayOffs = dayOffs,
         )
-        if (nextTransition == null && vacations.isEmpty()) {
+        val nextTransition = state.targetAtMillis
+        if (nextTransition == null &&
+            vacations.isEmpty() &&
+            dayOffs.weeklyDays.isEmpty() &&
+            dayOffs.periods.isEmpty()
+        ) {
             alarmManager.cancel(pendingIntent)
             return
         }
 
-        val triggerAt = minOf(
-            nextTransition?.plus(TRANSITION_PADDING_MS) ?: Long.MAX_VALUE,
-            nowMs + FALLBACK_INTERVAL_MS,
-        ).coerceAtLeast(nowMs + TRANSITION_PADDING_MS)
+        val candidates = mutableListOf<Long>()
+        if (nextTransition != null) {
+            candidates += nextTransition + TRANSITION_PADDING_MS
+            val remaining = nextTransition - nowMs
+            if (remaining > DAY_MS) {
+                // Refresh the "days + hours" line at every hour boundary.
+                candidates += now.truncatedTo(ChronoUnit.HOURS)
+                    .plusHours(1)
+                    .toInstant()
+                    .toEpochMilli()
+                // Switch from static text to the tick-per-second Chronometer at the 24 h mark.
+                val switchToClock = nextTransition - DAY_MS
+                if (switchToClock > nowMs) candidates += switchToClock + 1_000L
+            }
+        }
+        candidates += nowMs + FALLBACK_INTERVAL_MS
+        val triggerAt = candidates.minOrNull()!!.coerceAtLeast(nowMs + TRANSITION_PADDING_MS)
 
         val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             alarmManager.canScheduleExactAlarms()

@@ -1,7 +1,9 @@
 package com.glassschool.widget.ui.theme
 
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,21 +21,32 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.glassschool.widget.data.AppBackgroundMode
 import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
+import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.FontPreset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Immutable
@@ -194,11 +207,14 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
 }
 
 val LocalGlassPalette = staticCompositionLocalOf { paletteFor(AppTheme.GRAPHITE) }
+val LocalBackground = staticCompositionLocalOf { BackgroundSettings() }
+val LocalGlassAlpha = staticCompositionLocalOf { 1f }
 
 @Composable
 fun GlassSchoolTheme(
     theme: AppTheme,
     appearance: AppearanceSettings = AppearanceSettings(),
+    background: BackgroundSettings = BackgroundSettings(),
     content: @Composable () -> Unit,
 ) {
     val palette = paletteFor(theme)
@@ -235,6 +251,8 @@ fun GlassSchoolTheme(
 
     CompositionLocalProvider(
         LocalGlassPalette provides palette,
+        LocalBackground provides background,
+        LocalGlassAlpha provides background.glassOpacity,
         LocalDensity provides scaledDensity,
         LocalTextStyle provides TextStyle(fontFamily = fontFamily, color = Color.White),
     ) {
@@ -285,7 +303,44 @@ private fun Typography.withFontFamily(family: FontFamily): Typography = copy(
 @Composable
 fun LiquidBackground(modifier: Modifier = Modifier) {
     val palette = LocalGlassPalette.current
+    val settings = LocalBackground.current
+    val image by produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = settings.appMode,
+        key2 = settings.imagePath,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            if (settings.appMode == AppBackgroundMode.IMAGE && settings.imagePath.isNotBlank()) {
+                val file = File(settings.imagePath)
+                if (file.exists()) {
+                    runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        }
+    }
     Box(modifier = modifier.fillMaxSize().background(palette.background)) {
+        val photo = image
+        if (photo != null) {
+            Image(
+                bitmap = photo,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.06f
+                        scaleY = 1.06f
+                    }
+                    .blur(settings.blur.dp),
+            )
+            if (settings.dim > 0f) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.dim)))
+            }
+        }
         if (!palette.minimal) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val width = size.width
@@ -357,11 +412,14 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = LocalGlassPalette.current
+    val glassAlpha = LocalGlassAlpha.current
+    val glassTop = palette.glassTop.copy(alpha = palette.glassTop.alpha * glassAlpha)
+    val glassBottom = palette.glassBottom.copy(alpha = palette.glassBottom.alpha * glassAlpha)
     val fill = if (palette.minimal) {
-        Modifier.background(palette.glassTop)
+        Modifier.background(glassTop)
     } else {
         Modifier.background(
-            Brush.verticalGradient(listOf(palette.glassTop, palette.glassBottom)),
+            Brush.verticalGradient(listOf(glassTop, glassBottom)),
         )
     }
     var cardModifier = modifier

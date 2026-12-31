@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.glassschool.widget.MainViewModel
 import com.glassschool.widget.ui.theme.GlassSchoolTheme
 import com.glassschool.widget.ui.theme.LiquidBackground
+import com.glassschool.widget.ui.theme.LocalGlassAlpha
 import com.glassschool.widget.ui.theme.LocalGlassPalette
 
 private data class NavItem(
@@ -65,6 +66,10 @@ fun GlassSchoolApp(viewModel: MainViewModel = viewModel()) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val settings by viewModel.aiSettings.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val background by viewModel.background.collectAsStateWithLifecycle()
+    val dayOffs by viewModel.dayOffs.collectAsStateWithLifecycle()
+    val reminder by viewModel.reminder.collectAsStateWithLifecycle()
+    val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val images by viewModel.selectedImages.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -82,6 +87,11 @@ fun GlassSchoolApp(viewModel: MainViewModel = viewModel()) {
     ) { uri ->
         if (uri != null) viewModel.importFont(uri)
     }
+    val backgroundPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) viewModel.importBackgroundImage(uri)
+    }
 
     LaunchedEffect(message) {
         val text = message
@@ -91,78 +101,110 @@ fun GlassSchoolApp(viewModel: MainViewModel = viewModel()) {
         }
     }
 
-    GlassSchoolTheme(theme = theme, appearance = appearance) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-        ) {
-            LiquidBackground()
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                contentWindowInsets = WindowInsets.safeDrawing,
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    GlassNavBar(
-                        selected = tab,
-                        onSelect = { index -> tab = index },
-                    )
+    GlassSchoolTheme(theme = theme, appearance = appearance, background = background) {
+        if (!onboardingDone) {
+            OnboardingScreen(
+                onFinish = { viewModel.completeOnboarding() },
+                onOpenSchedule = {
+                    tab = 0
+                    viewModel.completeOnboarding()
                 },
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                ) {
-                    when (tab) {
-                        0 -> ScheduleScreen(
-                            schedule = schedule,
-                            vacations = vacations,
-                            timeFormat = appearance.timeFormat,
-                            onSaveLesson = { day, original, lesson ->
-                                viewModel.saveLesson(day, original, lesson)
-                            },
-                            onDeleteLesson = { day, lesson ->
-                                viewModel.deleteLesson(day, lesson)
-                            },
-                            onClearDay = { day -> viewModel.clearDay(day) },
+                onOpenImport = {
+                    tab = 1
+                    viewModel.completeOnboarding()
+                },
+                onOpenSettings = {
+                    tab = 2
+                    viewModel.completeOnboarding()
+                },
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                LiquidBackground()
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.Transparent,
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    bottomBar = {
+                        GlassNavBar(
+                            selected = tab,
+                            onSelect = { index -> tab = index },
                         )
+                    },
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                    ) {
+                        when (tab) {
+                            0 -> ScheduleScreen(
+                                schedule = schedule,
+                                vacations = vacations,
+                                dayOffs = dayOffs,
+                                timeFormat = appearance.timeFormat,
+                                onSaveLesson = { day, original, lesson ->
+                                    viewModel.saveLesson(day, original, lesson)
+                                },
+                                onDeleteLesson = { day, lesson ->
+                                    viewModel.deleteLesson(day, lesson)
+                                },
+                                onClearDay = { day -> viewModel.clearDay(day) },
+                            )
 
-                        1 -> ImportScreen(
-                            images = images,
-                            importState = importState,
-                            settings = settings,
-                            timeFormat = appearance.timeFormat,
-                            hasSchedule = schedule.hasLessons,
-                            onPickPhotos = {
-                                picker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                            onRemoveImage = { uri -> viewModel.removeImage(uri) },
-                            onRecognize = { viewModel.recognizeSchedule() },
-                            onReset = { viewModel.resetImport() },
-                            onOpenSettings = { tab = 2 },
-                            onOpenSchedule = { tab = 0 },
-                        )
+                            1 -> ImportScreen(
+                                images = images,
+                                importState = importState,
+                                settings = settings,
+                                timeFormat = appearance.timeFormat,
+                                hasSchedule = schedule.hasLessons,
+                                onPickPhotos = {
+                                    picker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onRemoveImage = { uri -> viewModel.removeImage(uri) },
+                                onRecognize = { viewModel.recognizeSchedule() },
+                                onReset = { viewModel.resetImport() },
+                                onOpenSettings = { tab = 2 },
+                                onOpenSchedule = { tab = 0 },
+                            )
 
-                        else -> SettingsScreen(
-                            settings = settings,
-                            theme = theme,
-                            appearance = appearance,
-                            vacations = vacations,
-                            totalLessons = schedule.totalLessons,
-                            onSaveVacations = { updated -> viewModel.saveVacations(updated) },
-                            onSaveAi = { updated -> viewModel.saveAiSettings(updated) },
-                            onThemeChange = { selectedTheme -> viewModel.setTheme(selectedTheme) },
-                            onAppearanceSave = { updated -> viewModel.saveAppearance(updated) },
-                            onFontScalePreview = { scale -> viewModel.previewFontScale(scale) },
-                            onPickFont = { fontPicker.launch(arrayOf("*/*")) },
-                            onResetCustomFont = { viewModel.resetCustomFont() },
-                            onClearAll = { viewModel.clearSchedule() },
-                            onRefreshWidget = { viewModel.refreshWidgets() },
-                        )
+                            else -> SettingsScreen(
+                                settings = settings,
+                                theme = theme,
+                                appearance = appearance,
+                                background = background,
+                                dayOffs = dayOffs,
+                                reminder = reminder,
+                                vacations = vacations,
+                                totalLessons = schedule.totalLessons,
+                                onSaveVacations = { updated -> viewModel.saveVacations(updated) },
+                                onSaveDayOffs = { updated -> viewModel.saveDayOffs(updated) },
+                                onSaveReminder = { updated -> viewModel.saveReminder(updated) },
+                                onSaveBackground = { updated -> viewModel.saveBackground(updated) },
+                                onPickBackgroundImage = {
+                                    backgroundPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onClearBackgroundImage = { viewModel.clearBackgroundImage() },
+                                onSaveAi = { updated -> viewModel.saveAiSettings(updated) },
+                                onThemeChange = { selectedTheme -> viewModel.setTheme(selectedTheme) },
+                                onAppearanceSave = { updated -> viewModel.saveAppearance(updated) },
+                                onFontScalePreview = { scale -> viewModel.previewFontScale(scale) },
+                                onPickFont = { fontPicker.launch(arrayOf("*/*")) },
+                                onResetCustomFont = { viewModel.resetCustomFont() },
+                                onClearAll = { viewModel.clearSchedule() },
+                                onRefreshWidget = { viewModel.refreshWidgets() },
+                                onShowOnboarding = { viewModel.showOnboardingAgain() },
+                            )
+                        }
                     }
                 }
             }
@@ -176,6 +218,7 @@ private fun GlassNavBar(
     onSelect: (Int) -> Unit,
 ) {
     val palette = LocalGlassPalette.current
+    val glassAlpha = LocalGlassAlpha.current
     val barShape = RoundedCornerShape(28.dp)
     val itemShape = RoundedCornerShape(22.dp)
     val items = listOf(
@@ -183,6 +226,11 @@ private fun GlassNavBar(
         NavItem("AI-импорт", Icons.Rounded.AutoAwesome, 1),
         NavItem("Настройки", Icons.Rounded.Settings, 2),
     )
+    val barBackground = if (palette.minimal) {
+        palette.surfaceSolid.copy(alpha = glassAlpha)
+    } else {
+        palette.glassBottom.copy(alpha = palette.glassBottom.alpha * glassAlpha)
+    }
 
     Box(
         modifier = Modifier
@@ -190,7 +238,7 @@ private fun GlassNavBar(
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .clip(barShape)
-            .background(if (palette.minimal) palette.surfaceSolid else palette.glassBottom)
+            .background(barBackground)
             .border(1.dp, palette.glassBorder, barShape)
             .padding(5.dp),
     ) {

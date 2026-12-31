@@ -10,13 +10,17 @@ import com.glassschool.widget.data.AiProfile
 import com.glassschool.widget.data.AiSettings
 import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
+import com.glassschool.widget.data.BackgroundSettings
+import com.glassschool.widget.data.DayOffSettings
 import com.glassschool.widget.data.Lesson
+import com.glassschool.widget.data.ReminderSettings
 import com.glassschool.widget.data.Schedule
 import com.glassschool.widget.data.ScheduleRepository
 import com.glassschool.widget.data.VacationCalendar
 import com.glassschool.widget.data.VacationPeriod
 import com.glassschool.widget.data.Weekday
 import com.glassschool.widget.data.pluralLessons
+import com.glassschool.widget.reminders.ReminderScheduler
 import com.glassschool.widget.widget.ScheduleWidgetProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -65,8 +69,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _importState = MutableStateFlow<ImportUiState>(ImportUiState.Idle)
     val importState: StateFlow<ImportUiState> = _importState.asStateFlow()
 
+    private val _dayOffs = MutableStateFlow(repository.loadDayOffs())
+    val dayOffs: StateFlow<DayOffSettings> = _dayOffs.asStateFlow()
+
+    private val _reminder = MutableStateFlow(repository.loadReminder())
+    val reminder: StateFlow<ReminderSettings> = _reminder.asStateFlow()
+
+    private val _background = MutableStateFlow(repository.loadBackground())
+    val background: StateFlow<BackgroundSettings> = _background.asStateFlow()
+
+    private val _onboardingDone = MutableStateFlow(repository.loadOnboardingDone())
+    val onboardingDone: StateFlow<Boolean> = _onboardingDone.asStateFlow()
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    init {
+        ReminderScheduler.schedule(appContext)
+    }
 
     fun clearMessage() {
         _message.value = null
@@ -82,7 +102,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val clean = VacationCalendar.sanitize(periods)
         _vacations.value = clean
         repository.saveVacations(clean)
+        refreshWidgetsAndReminders()
+    }
+
+    fun saveDayOffs(settings: DayOffSettings) {
+        val clean = settings.sanitize()
+        _dayOffs.value = clean
+        repository.saveDayOffs(clean)
+        refreshWidgetsAndReminders()
+    }
+
+    fun saveReminder(settings: ReminderSettings) {
+        val clean = settings.normalized()
+        _reminder.value = clean
+        repository.saveReminder(clean)
+        ReminderScheduler.schedule(appContext)
+    }
+
+    fun saveBackground(settings: BackgroundSettings) {
+        val clean = settings.normalized()
+        _background.value = clean
+        repository.saveBackground(clean)
         ScheduleWidgetProvider.updateAll(appContext)
+    }
+
+    fun importBackgroundImage(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val updated = withContext(Dispatchers.IO) {
+                    repository.importBackgroundImage(uri)
+                }
+                _background.value = updated
+                ScheduleWidgetProvider.updateAll(appContext)
+                _message.value = "Фон установлен"
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                _message.value = error.message?.takeIf { it.isNotBlank() }
+                    ?: "Не удалось загрузить изображение"
+            }
+        }
+    }
+
+    fun clearBackgroundImage() {
+        val updated = repository.clearBackgroundImage()
+        _background.value = updated
+        ScheduleWidgetProvider.updateAll(appContext)
+        _message.value = "Своё фото убрано"
+    }
+
+    fun completeOnboarding() {
+        repository.saveOnboardingDone(true)
+        _onboardingDone.value = true
+    }
+
+    fun showOnboardingAgain() {
+        repository.saveOnboardingDone(false)
+        _onboardingDone.value = false
     }
 
     fun previewFontScale(scale: Float) {
@@ -257,6 +333,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _message.value = "Виджет обновлён"
     }
 
+    private fun refreshWidgetsAndReminders() {
+        ScheduleWidgetProvider.updateAll(appContext)
+        ReminderScheduler.schedule(appContext)
+    }
+
     private fun applySchedule(
         schedule: Schedule,
         resetImportAfterManualEdit: Boolean = true,
@@ -264,7 +345,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val clean = schedule.sanitized()
         _schedule.value = clean
         repository.saveSchedule(clean)
-        ScheduleWidgetProvider.updateAll(appContext)
+        refreshWidgetsAndReminders()
         if (resetImportAfterManualEdit && _importState.value is ImportUiState.Success) {
             _importState.value = ImportUiState.Idle
         }

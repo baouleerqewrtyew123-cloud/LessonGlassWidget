@@ -1,5 +1,6 @@
 package com.glassschool.widget.core
 
+import com.glassschool.widget.data.DayOffSettings
 import com.glassschool.widget.data.Lesson
 import com.glassschool.widget.data.Schedule
 import com.glassschool.widget.data.TimeFormat
@@ -53,16 +54,29 @@ data class WidgetState(
  * Pure time logic shared by the app UI, the home-screen widget and unit tests.
  * The widget renders [WidgetState] and uses [WidgetState.targetAtMillis] for a native Chronometer.
  */
+data class ReminderInfo(
+    val triggerAtMillis: Long,
+    val lessonStartMillis: Long,
+    val startMin: Int,
+    val subject: String,
+    val date: LocalDate,
+)
+
 object ScheduleEngine {
     fun stateAt(
         schedule: Schedule,
         now: ZonedDateTime,
         timeFormat: TimeFormat = TimeFormat.H24,
         vacations: List<VacationPeriod> = emptyList(),
+        dayOffs: DayOffSettings = DayOffSettings(),
     ): WidgetState {
-        val vacation = VacationCalendar.statusAt(vacations, now.toLocalDate())
+        val today = now.toLocalDate()
+        val vacation = VacationCalendar.statusAt(vacations, today)
         if (vacation != null && vacation.phase == VacationPhase.ACTIVE) {
             return vacationState(schedule, now, vacation)
+        }
+        if (dayOffs.isDayOff(today)) {
+            return dayOffState(schedule, now, dayOffs)
         }
         val base = regularStateAt(schedule, now, timeFormat)
         return if (vacation != null && vacation.phase == VacationPhase.UPCOMING) {
@@ -70,6 +84,44 @@ object ScheduleEngine {
         } else {
             base
         }
+    }
+
+    /**
+     * Next reminder before the first lesson of a school day. Weekends without lessons,
+     * marked days off and vacations are skipped.
+     */
+    fun nextReminder(
+        schedule: Schedule,
+        now: ZonedDateTime,
+        vacations: List<VacationPeriod> = emptyList(),
+        dayOffs: DayOffSettings = DayOffSettings(),
+        minutesBefore: Int = 60,
+    ): ReminderInfo? {
+        if (!schedule.hasLessons) return null
+        val nowMs = now.toInstant().toEpochMilli()
+        val offsetMs = minutesBefore.coerceIn(0, 240) * 60_000L
+        val today = now.toLocalDate()
+        val cleanVacations = VacationCalendar.sanitize(vacations)
+        for (offset in 0..370) {
+            val date = today.plusDays(offset.toLong())
+            if (cleanVacations.any { it.contains(date) }) continue
+            if (dayOffs.isDayOff(date)) continue
+            val lessons = schedule.lessonsFor(Weekday.fromDayOfWeek(date.dayOfWeek))
+            if (lessons.isEmpty()) continue
+            val first = lessons.first()
+            val startMs = targetMillis(date, first.startMin, now.zone)
+            val triggerMs = startMs - offsetMs
+            if (triggerMs > nowMs + 1_000L) {
+                return ReminderInfo(
+                    triggerAtMillis = triggerMs,
+                    lessonStartMillis = startMs,
+                    startMin = first.startMin,
+                    subject = first.subject,
+                    date = date,
+                )
+            }
+        }
+        return null
     }
 
     private fun regularStateAt(
@@ -153,7 +205,38 @@ object ScheduleEngine {
         schedule: Schedule,
         now: ZonedDateTime,
         vacations: List<VacationPeriod> = emptyList(),
-    ): Long? = stateAt(schedule, now, vacations = vacations).targetAtMillis
+        dayOffs: DayOffSettings = DayOffSettings(),
+    ): Long? = stateAt(schedule, now, vacations = vacations, dayOffs = dayOffs).targetAtMillis
+
+    private fun dayOffState(
+        schedule: Schedule,
+        now: ZonedDateTime,
+        dayOffs: DayOffSettings,
+    ): WidgetState {
+        val today = now.toLocalDate()
+        val nextSchool = nextSchoolDay(schedule, today, 1)
+        val message = dayOffs.message.trim().ifBlank { DayOffSettings.DEFAULT_MESSAGE }
+        return WidgetState(
+            phase = WidgetPhase.DAY_OFF,
+            dayLabel = "ВЫХОДНОЙ · ${Weekday.fromDayOfWeek(today.dayOfWeek).title.uppercase(Locale.ROOT)}",
+            hero = message,
+            details = if (nextSchool != null) {
+                "Следующий учебный день — ${relativeDay(nextSchool.first, today).lowercase(Locale.ROOT)}"
+            } else {
+                "Расписание пока не добавлено"
+            },
+            countdownLabel = if (nextSchool != null) "ДО УЧЁБЫ" else "ВЫХОДНОЙ",
+            targetAtMillis = nextSchool?.let {
+                targetMillis(it.first, it.second.first().startMin, now.zone)
+            },
+            nextLabel = if (nextSchool != null) "В ШКОЛУ" else "РАСПИСАНИЕ",
+            nextText = if (nextSchool != null) {
+                "${relativeDay(nextSchool.first, today)} · ${nextSchool.second.first().subject}"
+            } else {
+                "Добавьте уроки в приложении"
+            },
+        )
+    }
 
     private fun vacationState(
         schedule: Schedule,

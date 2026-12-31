@@ -65,7 +65,10 @@ import com.glassschool.widget.data.AiProvider
 import com.glassschool.widget.data.AiSettings
 import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
+import com.glassschool.widget.data.BackgroundSettings
+import com.glassschool.widget.data.DayOffSettings
 import com.glassschool.widget.data.FontPreset
+import com.glassschool.widget.data.ReminderSettings
 import com.glassschool.widget.data.TimeFormat
 import com.glassschool.widget.data.VacationPeriod
 import com.glassschool.widget.data.formatVacationRange
@@ -84,9 +87,17 @@ fun SettingsScreen(
     settings: AiSettings,
     theme: AppTheme,
     appearance: AppearanceSettings,
+    background: BackgroundSettings,
+    dayOffs: DayOffSettings,
+    reminder: ReminderSettings,
     vacations: List<VacationPeriod>,
     totalLessons: Int,
     onSaveVacations: (List<VacationPeriod>) -> Unit,
+    onSaveDayOffs: (DayOffSettings) -> Unit,
+    onSaveReminder: (ReminderSettings) -> Unit,
+    onSaveBackground: (BackgroundSettings) -> Unit,
+    onPickBackgroundImage: () -> Unit,
+    onClearBackgroundImage: () -> Unit,
     onSaveAi: (AiSettings) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onAppearanceSave: (AppearanceSettings) -> Unit,
@@ -95,6 +106,7 @@ fun SettingsScreen(
     onResetCustomFont: () -> Unit,
     onClearAll: () -> Unit,
     onRefreshWidget: () -> Unit,
+    onShowOnboarding: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalGlassPalette.current
@@ -117,8 +129,18 @@ fun SettingsScreen(
         item {
             ScreenHeader(
                 eyebrow = "Настройки",
-                title = "Подключение и вид",
-                subtitle = "Тема применяется сразу, настройки AI — по кнопке «Сохранить»",
+                title = "Вид и напоминания",
+                subtitle = "Тема, фон и тексты применяются сразу; настройки AI — по кнопке «Сохранить»",
+            )
+        }
+
+        item { SectionLabel(text = "Фон и стекло", modifier = Modifier.padding(top = 8.dp)) }
+        item {
+            BackgroundSettingsCard(
+                background = background,
+                onSave = onSaveBackground,
+                onPickImage = onPickBackgroundImage,
+                onClearImage = onClearBackgroundImage,
             )
         }
 
@@ -346,6 +368,22 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        item { SectionLabel(text = "Напоминания", modifier = Modifier.padding(top = 6.dp)) }
+        item {
+            ReminderSettingsCard(
+                reminder = reminder,
+                onSave = onSaveReminder,
+            )
+        }
+
+        item { SectionLabel(text = "Выходные", modifier = Modifier.padding(top = 6.dp)) }
+        item {
+            DayOffSettingsCard(
+                dayOffs = dayOffs,
+                onSave = onSaveDayOffs,
+            )
         }
 
         item { SectionLabel(text = "Каникулы", modifier = Modifier.padding(top = 6.dp)) }
@@ -604,12 +642,19 @@ fun SettingsScreen(
                     enabled = totalLessons > 0,
                     icon = Icons.Rounded.Delete,
                 )
+                Spacer(Modifier.size(10.dp))
+                SecondaryButton(
+                    text = "Пройти обучение заново",
+                    onClick = onShowOnboarding,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Rounded.AutoAwesome,
+                )
             }
         }
 
         item {
             Text(
-                text = "GlassSchool · v1.3.0\nKotlin · Jetpack Compose · Android 16 (API 36) · без рекламы и трекеров",
+                text = "GlassSchool · v1.4.0\nKotlin · Jetpack Compose · Android 16 (API 36) · без рекламы и трекеров",
                 color = Color.White.copy(alpha = 0.3f),
                 fontSize = 11.sp,
                 lineHeight = 16.sp,

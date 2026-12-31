@@ -12,26 +12,34 @@ import androidx.core.content.ContextCompat
 import com.glassschool.widget.MainActivity
 import com.glassschool.widget.R
 import com.glassschool.widget.core.ScheduleEngine
+import com.glassschool.widget.core.formatDaysHours
 import com.glassschool.widget.data.AppTheme
+import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.ScheduleRepository
+import com.glassschool.widget.data.WidgetBackgroundMode
 import java.time.ZonedDateTime
 
 object WidgetRenderer {
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
+
     fun update(context: Context, manager: AppWidgetManager, widgetId: Int) {
         val repository = ScheduleRepository(context)
         val schedule = repository.loadSchedule()
         val theme = repository.loadTheme()
         val appearance = repository.loadAppearance()
         val vacations = repository.loadVacations()
+        val dayOffs = repository.loadDayOffs()
+        val background = repository.loadBackground()
         val state = ScheduleEngine.stateAt(
             schedule = schedule,
             now = ZonedDateTime.now(),
             timeFormat = appearance.timeFormat,
             vacations = vacations,
+            dayOffs = dayOffs,
         )
 
         val views = RemoteViews(context.packageName, R.layout.widget_schedule)
-        views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
+        applyBackground(context, views, theme, background)
         val accent = ContextCompat.getColor(context, accentFor(theme))
         applyFontScale(views, appearance.fontScale)
 
@@ -52,20 +60,25 @@ object WidgetRenderer {
         }
 
         val targetAt = state.targetAtMillis
-        if (targetAt != null) {
+        val remaining = targetAt?.let { maxOf(0L, it - System.currentTimeMillis()) }
+        if (targetAt != null && remaining != null && remaining < DAY_MS) {
             views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
             views.setViewVisibility(R.id.widget_vacation_days, View.GONE)
             views.setTextColor(R.id.widget_countdown, accent)
             // Chronometer counts down to a SystemClock.elapsedRealtime() base natively in the launcher.
-            val remaining = maxOf(0L, targetAt - System.currentTimeMillis())
             val base = SystemClock.elapsedRealtime() + remaining
             views.setChronometerCountDown(R.id.widget_countdown, true)
             views.setChronometer(R.id.widget_countdown, base, "%s", true)
         } else {
             views.setViewVisibility(R.id.widget_countdown, View.GONE)
-            if (state.vacationBigText.isNotBlank()) {
+            val bigText = when {
+                remaining != null -> formatDaysHours(remaining)
+                state.vacationBigText.isNotBlank() -> state.vacationBigText
+                else -> ""
+            }
+            if (bigText.isNotBlank()) {
                 views.setViewVisibility(R.id.widget_vacation_days, View.VISIBLE)
-                views.setTextViewText(R.id.widget_vacation_days, state.vacationBigText)
+                views.setTextViewText(R.id.widget_vacation_days, bigText)
                 views.setTextColor(R.id.widget_vacation_days, accent)
             } else {
                 views.setViewVisibility(R.id.widget_vacation_days, View.GONE)
@@ -82,6 +95,35 @@ object WidgetRenderer {
         )
 
         manager.updateAppWidget(widgetId, views)
+    }
+
+    private fun applyBackground(
+        context: Context,
+        views: RemoteViews,
+        theme: AppTheme,
+        background: BackgroundSettings,
+    ) {
+        val image = when (background.widgetMode) {
+            WidgetBackgroundMode.IMAGE -> WidgetBackgrounds.render(background)
+            else -> null
+        }
+        when {
+            image != null -> {
+                views.setViewVisibility(R.id.widget_bg_image, View.VISIBLE)
+                views.setImageViewBitmap(R.id.widget_bg_image, image)
+                views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_frame)
+            }
+
+            background.widgetMode == WidgetBackgroundMode.CLEAR -> {
+                views.setViewVisibility(R.id.widget_bg_image, View.GONE)
+                views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_clear)
+            }
+
+            else -> {
+                views.setViewVisibility(R.id.widget_bg_image, View.GONE)
+                views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
+            }
+        }
     }
 
     private fun applyFontScale(views: RemoteViews, scale: Float) {

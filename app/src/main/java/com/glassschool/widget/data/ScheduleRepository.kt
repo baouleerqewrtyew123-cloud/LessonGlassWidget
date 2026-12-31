@@ -2,6 +2,8 @@ package com.glassschool.widget.data
 
 import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.fonts.Font
 import android.net.Uri
 import android.os.Build
@@ -9,12 +11,36 @@ import android.provider.OpenableColumns
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 
 class ScheduleRepository(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val secretStore = SecretStore(appContext)
+
+    init {
+        migrateLegacyPrefs()
+    }
+
+    /** Copies settings from the old "lesson_glass_prefs" file once after the app rename. */
+    private fun migrateLegacyPrefs() {
+        if (prefs.getBoolean(KEY_MIGRATED, false)) return
+        val legacy = appContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        if (legacy.all.isNotEmpty()) {
+            legacy.all.forEach { (key, value) ->
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                }
+            }
+        }
+        editor.putBoolean(KEY_MIGRATED, true).apply()
+    }
 
     fun loadSchedule(): Schedule = ScheduleJson.decode(prefs.getString(KEY_SCHEDULE, null))
 
@@ -33,6 +59,78 @@ class ScheduleRepository(context: Context) {
         prefs.edit()
             .putString(KEY_VACATIONS, VacationJson.encode(VacationCalendar.sanitize(periods)))
             .apply()
+    }
+
+    fun loadDayOffs(): DayOffSettings =
+        DayOffJson.decode(prefs.getString(KEY_DAY_OFFS, null)).sanitize()
+
+    fun saveDayOffs(settings: DayOffSettings) {
+        prefs.edit().putString(KEY_DAY_OFFS, DayOffJson.encode(settings.sanitize())).apply()
+    }
+
+    fun loadReminder(): ReminderSettings =
+        ReminderJson.decode(prefs.getString(KEY_REMINDER, null))
+
+    fun saveReminder(settings: ReminderSettings) {
+        prefs.edit().putString(KEY_REMINDER, ReminderJson.encode(settings.normalized())).apply()
+    }
+
+    fun loadBackground(): BackgroundSettings {
+        val settings = BackgroundJson.decode(prefs.getString(KEY_BACKGROUND, null)).normalized()
+        if (settings.imagePath.isNotBlank() && !File(settings.imagePath).exists()) {
+            return settings.copy(imagePath = "")
+        }
+        return settings
+    }
+
+    fun saveBackground(settings: BackgroundSettings) {
+        prefs.edit().putString(KEY_BACKGROUND, BackgroundJson.encode(settings.normalized())).apply()
+    }
+
+    fun backgroundFile(): File = File(appContext.filesDir, "user_background.jpg")
+
+    /** Copies the picked image into app storage, downscaled to at most 1920 px. */
+    fun importBackgroundImage(uri: Uri): BackgroundSettings {
+        val resolver = appContext.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw IllegalArgumentException("Не удалось открыть изображение")
+        }
+        var sample = 1
+        while (bounds.outWidth / sample > 1920 || bounds.outHeight / sample > 1920) {
+            sample *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw IllegalArgumentException("Не удалось прочитать изображение")
+        val file = backgroundFile()
+        try {
+            FileOutputStream(file).use { output ->
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
+                    throw IOException("Bitmap compression failed")
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        val updated = loadBackground().copy(imagePath = file.absolutePath).normalized()
+        saveBackground(updated)
+        return updated
+    }
+
+    fun clearBackgroundImage(): BackgroundSettings {
+        val file = backgroundFile()
+        if (file.exists()) file.delete()
+        val updated = loadBackground().copy(imagePath = "").normalized()
+        saveBackground(updated)
+        return updated
+    }
+
+    fun loadOnboardingDone(): Boolean = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+
+    fun saveOnboardingDone(done: Boolean) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, done).apply()
     }
 
     fun loadTheme(): AppTheme {
@@ -198,9 +296,15 @@ class ScheduleRepository(context: Context) {
     }
 
     companion object {
-        private const val PREFS_NAME = "lesson_glass_prefs"
+        private const val PREFS_NAME = "glass_school_prefs"
+        private const val LEGACY_PREFS_NAME = "lesson_glass_prefs"
+        private const val KEY_MIGRATED = "prefs_migrated_from_lesson_glass"
         private const val KEY_SCHEDULE = "schedule_json_v1"
         private const val KEY_VACATIONS = "vacations_json_v1"
+        private const val KEY_DAY_OFFS = "day_offs_json_v1"
+        private const val KEY_REMINDER = "reminder_json_v1"
+        private const val KEY_BACKGROUND = "background_json_v1"
+        private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_THEME = "app_theme"
         private const val KEY_AI = "ai_settings_v1"
         private const val KEY_FONT_SCALE = "appearance_font_scale"

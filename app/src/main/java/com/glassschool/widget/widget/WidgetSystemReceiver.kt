@@ -3,6 +3,7 @@ package com.glassschool.widget.widget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.glassschool.widget.reminders.ReminderScheduler
 
 class WidgetSystemReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -12,7 +13,10 @@ class WidgetSystemReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_DATE_CHANGED,
-            -> ScheduleWidgetProvider.updateAll(context)
+            -> {
+                ScheduleWidgetProvider.updateAll(context)
+                ReminderScheduler.schedule(context)
+            }
         }
     }
 }
