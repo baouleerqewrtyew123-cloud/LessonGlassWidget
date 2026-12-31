@@ -64,6 +64,7 @@ import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
 import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.DayOffSettings
+import com.glassschool.widget.data.EventCountdown
 import com.glassschool.widget.data.FontPreset
 import com.glassschool.widget.data.ReminderSettings
 import com.glassschool.widget.data.StyleMode
@@ -88,8 +89,10 @@ fun SettingsScreen(
     dayOffs: DayOffSettings,
     reminder: ReminderSettings,
     vacations: List<VacationPeriod>,
+    eventCountdown: EventCountdown,
     totalLessons: Int,
     onSaveVacations: (List<VacationPeriod>) -> Unit,
+    onSaveEventCountdown: (EventCountdown) -> Unit,
     onSaveDayOffs: (DayOffSettings) -> Unit,
     onSaveReminder: (ReminderSettings) -> Unit,
     onSaveBackground: (BackgroundSettings) -> Unit,
@@ -407,6 +410,14 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        item { SectionLabel(text = "Свой отсчёт") }
+        item {
+            EventCountdownCard(
+                event = eventCountdown,
+                onSave = onSaveEventCountdown,
+            )
         }
 
         item { SectionLabel(text = "Нейросеть для фото") }

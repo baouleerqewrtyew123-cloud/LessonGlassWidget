@@ -30,13 +30,15 @@ object WidgetRenderer {
         val vacations = repository.loadVacations()
         val dayOffs = repository.loadDayOffs()
         val background = repository.loadBackground()
+        val now = ZonedDateTime.now()
         val state = ScheduleEngine.stateAt(
             schedule = schedule,
-            now = ZonedDateTime.now(),
+            now = now,
             timeFormat = appearance.timeFormat,
             vacations = vacations,
             dayOffs = dayOffs,
         )
+        val eventChip = repository.loadEventCountdown().chipText(now.toLocalDate())
 
         val views = RemoteViews(context.packageName, R.layout.widget_schedule)
         applyBackground(context, views, theme, background)
@@ -57,6 +59,14 @@ object WidgetRenderer {
             views.setTextColor(R.id.widget_vacation, accent)
         } else {
             views.setViewVisibility(R.id.widget_vacation, View.GONE)
+        }
+
+        if (eventChip.isNotBlank()) {
+            views.setViewVisibility(R.id.widget_event, View.VISIBLE)
+            views.setTextViewText(R.id.widget_event, eventChip)
+            views.setTextColor(R.id.widget_event, accent)
+        } else {
+            views.setViewVisibility(R.id.widget_event, View.GONE)
         }
 
         val targetAt = state.targetAtMillis
@@ -88,9 +98,10 @@ object WidgetRenderer {
         views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshIntent(context))
         val vacationSpeech = if (state.vacationChip.isNotBlank()) " ${state.vacationChip}." else ""
+        val eventSpeech = if (eventChip.isNotBlank()) " ${eventChip.lowercase()}." else ""
         views.setContentDescription(
             R.id.widget_root,
-            "${state.dayLabel}. ${state.hero}. ${state.details}.$vacationSpeech " +
+            "${state.dayLabel}. ${state.hero}. ${state.details}.$eventSpeech$vacationSpeech " +
                 "${state.countdownLabel}. ${state.nextLabel}: ${state.nextText}",
         )
 
@@ -137,6 +148,7 @@ object WidgetRenderer {
         views.setTextViewTextSize(R.id.widget_next, TypedValue.COMPLEX_UNIT_SP, 10.5f * factor)
         views.setTextViewTextSize(R.id.widget_vacation, TypedValue.COMPLEX_UNIT_SP, 8.5f * factor)
         views.setTextViewTextSize(R.id.widget_vacation_days, TypedValue.COMPLEX_UNIT_SP, 20f * factor)
+        views.setTextViewTextSize(R.id.widget_event, TypedValue.COMPLEX_UNIT_SP, 9f * factor)
     }
 
     private fun backgroundFor(theme: AppTheme): Int = when (theme) {

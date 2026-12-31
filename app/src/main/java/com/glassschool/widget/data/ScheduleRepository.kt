@@ -68,6 +68,13 @@ class ScheduleRepository(context: Context) {
         prefs.edit().putString(KEY_DAY_OFFS, DayOffJson.encode(settings.sanitize())).apply()
     }
 
+    fun loadEventCountdown(): EventCountdown =
+        EventCountdownJson.decode(prefs.getString(KEY_EVENT_COUNTDOWN, null))
+
+    fun saveEventCountdown(event: EventCountdown) {
+        prefs.edit().putString(KEY_EVENT_COUNTDOWN, EventCountdownJson.encode(event.sanitize())).apply()
+    }
+
     fun loadReminder(): ReminderSettings =
         ReminderJson.decode(prefs.getString(KEY_REMINDER, null))
 
@@ -305,6 +312,7 @@ class ScheduleRepository(context: Context) {
         private const val KEY_SCHEDULE = "schedule_json_v1"
         private const val KEY_VACATIONS = "vacations_json_v1"
         private const val KEY_DAY_OFFS = "day_offs_json_v1"
+        private const val KEY_EVENT_COUNTDOWN = "event_countdown_json_v1"
         private const val KEY_REMINDER = "reminder_json_v1"
         private const val KEY_BACKGROUND = "background_json_v1"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"

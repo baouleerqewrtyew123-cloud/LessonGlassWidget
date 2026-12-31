@@ -90,6 +90,7 @@ private data class NavItem(
 fun GlassSchoolApp(viewModel: MainViewModel = viewModel()) {
     val schedule by viewModel.schedule.collectAsStateWithLifecycle()
     val vacations by viewModel.vacations.collectAsStateWithLifecycle()
+    val eventCountdown by viewModel.eventCountdown.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val settings by viewModel.aiSettings.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -243,8 +244,10 @@ fun GlassSchoolApp(viewModel: MainViewModel = viewModel()) {
                                                     dayOffs = dayOffs,
                                                     reminder = reminder,
                                                     vacations = vacations,
+                                                    eventCountdown = eventCountdown,
                                                     totalLessons = schedule.totalLessons,
                                                     onSaveVacations = { updated -> viewModel.saveVacations(updated) },
+                                                    onSaveEventCountdown = { updated -> viewModel.saveEventCountdown(updated) },
                                                     onSaveDayOffs = { updated -> viewModel.saveDayOffs(updated) },
                                                     onSaveReminder = { updated -> viewModel.saveReminder(updated) },
                                                     onSaveBackground = { updated -> viewModel.saveBackground(updated) },

@@ -12,6 +12,7 @@ import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
 import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.DayOffSettings
+import com.glassschool.widget.data.EventCountdown
 import com.glassschool.widget.data.Lesson
 import com.glassschool.widget.data.ReminderSettings
 import com.glassschool.widget.data.Schedule
@@ -75,6 +76,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _reminder = MutableStateFlow(repository.loadReminder())
     val reminder: StateFlow<ReminderSettings> = _reminder.asStateFlow()
 
+    private val _eventCountdown = MutableStateFlow(repository.loadEventCountdown())
+    val eventCountdown: StateFlow<EventCountdown> = _eventCountdown.asStateFlow()
+
     private val _background = MutableStateFlow(repository.loadBackground())
     val background: StateFlow<BackgroundSettings> = _background.asStateFlow()
 
@@ -117,6 +121,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _reminder.value = clean
         repository.saveReminder(clean)
         ReminderScheduler.schedule(appContext)
+    }
+
+    fun saveEventCountdown(event: EventCountdown) {
+        val clean = event.sanitize()
+        _eventCountdown.value = clean
+        repository.saveEventCountdown(clean)
+        ScheduleWidgetProvider.updateAll(appContext)
+        _message.value = if (clean.isSet) "Отсчёт добавлен в виджет" else "Отсчёт убран"
     }
 
     fun saveBackground(settings: BackgroundSettings) {

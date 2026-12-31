@@ -30,6 +30,7 @@ object WidgetAlarmScheduler {
         val repository = ScheduleRepository(appContext)
         val vacations = repository.loadVacations()
         val dayOffs = repository.loadDayOffs()
+        val eventShown = repository.loadEventCountdown().isShownOn(now.toLocalDate())
         val state = ScheduleEngine.stateAt(
             schedule = repository.loadSchedule(),
             now = now,
@@ -41,7 +42,8 @@ object WidgetAlarmScheduler {
         if (nextTransition == null &&
             vacations.isEmpty() &&
             dayOffs.weeklyDays.isEmpty() &&
-            dayOffs.periods.isEmpty()
+            dayOffs.periods.isEmpty() &&
+            !eventShown
         ) {
             alarmManager.cancel(pendingIntent)
             return
@@ -61,6 +63,15 @@ object WidgetAlarmScheduler {
                 val switchToClock = nextTransition - DAY_MS
                 if (switchToClock > nowMs) candidates += switchToClock + 1_000L
             }
+        }
+        if (eventShown) {
+            // Re-render the custom countdown chip when the calendar day rolls over.
+            val nextMidnight = now.toLocalDate()
+                .plusDays(1)
+                .atStartOfDay(now.zone)
+                .toInstant()
+                .toEpochMilli()
+            candidates += nextMidnight + TRANSITION_PADDING_MS
         }
         candidates += nowMs + FALLBACK_INTERVAL_MS
         val triggerAt = candidates.minOrNull()!!.coerceAtLeast(nowMs + TRANSITION_PADDING_MS)

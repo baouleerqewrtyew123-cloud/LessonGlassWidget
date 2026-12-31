@@ -61,10 +61,12 @@ import com.glassschool.widget.data.AppBackgroundMode
 import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.DayOffPeriod
 import com.glassschool.widget.data.DayOffSettings
+import com.glassschool.widget.data.EventCountdown
 import com.glassschool.widget.data.ReminderSettings
 import com.glassschool.widget.data.Weekday
 import com.glassschool.widget.data.WidgetBackgroundMode
 import com.glassschool.widget.data.formatDayOffRange
+import com.glassschool.widget.data.formatVacationDayMonth
 import com.glassschool.widget.data.formatVacationShortDate
 import com.glassschool.widget.reminders.ReminderNotifier
 import com.glassschool.widget.ui.theme.LocalGlassColors
@@ -751,5 +753,122 @@ private fun DayOffDatePickerDialog(
         },
     ) {
         DatePicker(state = state, showModeToggle = false)
+    }
+}
+
+@Composable
+fun EventCountdownCard(
+    event: EventCountdown,
+    onSave: (EventCountdown) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = LocalGlassColors.current
+    var titleDraft by remember(event.title) { mutableStateOf(event.title) }
+    var dateDraft by remember(event.date) { mutableStateOf(event.date) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    val today = remember { LocalDate.now() }
+    val draft = EventCountdown(title = titleDraft, date = dateDraft).sanitize()
+    val saved = event.sanitize()
+    val chipPreview = draft.chipText(today)
+    val datePassed = dateDraft != null && dateDraft!!.isBefore(today) && titleDraft.isNotBlank()
+
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        padding = PaddingValues(16.dp),
+        shape = RoundedCornerShape(26.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconBubble(
+                    icon = Icons.Rounded.CalendarMonth,
+                    tint = c.accent,
+                    background = c.accent.copy(alpha = 0.14f),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Свой отсчёт",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.textPrimary,
+                    )
+                    Text(
+                        text = "Маленький чип в уголке виджета: день рождения, экзамен, праздник",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
+                    )
+                }
+            }
+
+            GlassTextField(
+                value = titleDraft,
+                onValueChange = { titleDraft = it.take(EventCountdown.MAX_TITLE_LENGTH) },
+                label = "Название",
+                placeholder = "День рождения",
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            SecondaryButton(
+                text = dateDraft?.let { "Дата: ${formatVacationDayMonth(it)}" } ?: "Выбрать дату",
+                onClick = { pickerOpen = true },
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.CalendarMonth,
+                compact = true,
+            )
+
+            when {
+                chipPreview.isNotBlank() -> Text(
+                    text = "На виджете: «$chipPreview»",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                )
+
+                datePassed -> Text(
+                    text = "Дата уже прошла — выберите будущую, чтобы отсчёт появился.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
+                )
+
+                else -> Text(
+                    text = "Отсчёт сам исчезнет с виджета после выбранной даты.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SecondaryButton(
+                    text = "Сохранить",
+                    onClick = { onSave(draft) },
+                    modifier = Modifier.weight(1f),
+                    enabled = draft != saved && draft.isSet && dateDraft?.isBefore(today) != true,
+                    compact = true,
+                )
+                if (saved.isSet) {
+                    SecondaryButton(
+                        text = "Убрать",
+                        onClick = { onSave(EventCountdown()) },
+                        modifier = Modifier.weight(1f),
+                        compact = true,
+                    )
+                }
+            }
+        }
+    }
+
+    if (pickerOpen) {
+        DayOffDatePickerDialog(
+            initial = dateDraft ?: today,
+            onDismiss = { pickerOpen = false },
+            onPick = { picked ->
+                dateDraft = picked
+                pickerOpen = false
+            },
+        )
     }
 }
