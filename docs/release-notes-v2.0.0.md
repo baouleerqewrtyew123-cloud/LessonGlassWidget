@@ -14,6 +14,10 @@
 
 **GlassSchool 2.0.0** — the schedule widget redesigned in the GlassAlarm 2.4 design language: three complete styles (Default, Liquid Glass, Frosted Glass), 10 colour palettes, thin glass components and spring animations everywhere. No accounts, no ads, no analytics, no cloud — everything stays on the device. Licensed under GNU GPL v3.0.
 
+<div align="center">
+  <img src="https://raw.githubusercontent.com/baouleerqewrtyew123-cloud/GlassSchool/main/assets/features-en.svg" width="100%" alt="GlassSchool features — 4×2 widget with live countdown, three glass styles and 10 palettes, AI import from photos, holidays and custom countdown, reminders, photo and font">
+</div>
+
 ### What's new in 2.0.0
 
 - **GlassAlarm 2.4 design system** — the whole app is rebuilt on the GlassAlarm token set (`GlassColors`): 0.8 dp hairline glass rims, soft top gloss and a specular edge on cards, capsule gradient buttons, a thin custom glass switch, a spring segmented control, selectable glass chips and a floating thin dock with a sliding pill and haptic click.
@@ -32,6 +36,11 @@
 - Reminders before the first lesson, day offs with your own text, vacations with countdowns, custom photo background, transparent or photo widget background.
 - Custom font import (.ttf/.otf), text size 80–140%, 12/24-hour clock, 10 widget themes.
 - Russian UI, local-first storage, builds and APK signing only in GitHub Actions.
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/baouleerqewrtyew123-cloud/GlassSchool/main/assets/showcase-en.svg" width="100%" alt="GlassSchool 4×2 widget in Default, Liquid Glass and Frosted Glass styles">
+</div>
+
 
 ### Install
 
@@ -62,6 +71,10 @@ Allow notifications for reminders (and exact alarms for precise timing). Checksu
 
 **GlassSchool 2.0.0** — виджет расписания, переписанный в дизайн-языке GlassAlarm 2.4: три полных стиля (Обычный, Liquid Glass, Frosted Glass), 10 цветовых палитр, тонкие стеклянные компоненты и пружинные анимации везде. Без аккаунтов, рекламы, аналитики и облака — всё остаётся на устройстве. Лицензия GNU GPL v3.0.
 
+<div align="center">
+  <img src="https://raw.githubusercontent.com/baouleerqewrtyew123-cloud/GlassSchool/main/assets/features-ru.svg" width="100%" alt="Возможности GlassSchool — виджет 4×2 с живым отсчётом, три стеклянных стиля и 10 палитр, AI-импорт по фото, каникулы и свой отсчёт, напоминания, фон и шрифт">
+</div>
+
 ### Что нового в 2.0.0
 
 - **Дизайн-система GlassAlarm 2.4** — всё приложение переведено на набор токенов GlassAlarm (`GlassColors`): волосяная кромка 0.8 dp, мягкий верхний глянец и блик по краю карточек, капсульные кнопки с градиентом, тонкий кастомный стеклянный переключатель, сегментированный контрол с пружиной, стеклянные чипы и плавающий тонкий док со скользящей пилюлей и виброоткликом.
@@ -80,6 +93,11 @@ Allow notifications for reminders (and exact alarms for precise timing). Checksu
 - Напоминания перед первым уроком, выходные с собственным текстом, каникулы с отсчётом, своё фото на фоне, прозрачный фон виджета или фото.
 - Импорт своего шрифта (.ttf/.otf), размер текста 80–140%, 12/24-часовой формат, 10 тем виджета.
 - Русский интерфейс, локальное хранение, сборка и подпись APK только в GitHub Actions.
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/baouleerqewrtyew123-cloud/GlassSchool/main/assets/showcase-ru.svg" width="100%" alt="Виджет GlassSchool 4×2 в стилях Обычный, Liquid Glass и Frosted Glass">
+</div>
+
 
 ### Установка
 
