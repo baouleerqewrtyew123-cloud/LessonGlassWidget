@@ -1,5 +1,16 @@
 package com.glassschool.widget.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -127,33 +138,43 @@ fun ScheduleScreen(
             )
         }
         item {
-            TodayGlassCard(state = state, now = now)
+            Reveal(delayMillis = 40) {
+                TodayGlassCard(state = state, now = now)
+            }
         }
         val vacation = vacationStatus
         if (vacation != null && vacation.phase == VacationPhase.UPCOMING) {
             item {
-                VacationCountdownCard(status = vacation)
+                Reveal(delayMillis = 70) {
+                    VacationCountdownCard(status = vacation)
+                }
             }
         }
         item {
-            DaySelector(
-                selected = selectedDay,
-                schedule = schedule,
-                onSelect = { day -> selectedIso = day.iso },
-            )
+            Reveal(delayMillis = 90) {
+                DaySelector(
+                    selected = selectedDay,
+                    schedule = schedule,
+                    onSelect = { day -> selectedIso = day.iso },
+                )
+            }
         }
         item {
-            DayHeader(
-                day = selectedDay,
-                lessonCount = lessons.size,
-                onAdd = { editorTarget = EditorTarget(selectedDay, null) },
-                onClear = { clearDayTarget = selectedDay },
-            )
+            Reveal(delayMillis = 110) {
+                DayHeader(
+                    day = selectedDay,
+                    lessonCount = lessons.size,
+                    onAdd = { editorTarget = EditorTarget(selectedDay, null) },
+                    onClear = { clearDayTarget = selectedDay },
+                )
+            }
         }
 
         if (lessons.isEmpty()) {
             item {
-                EmptyDayCard(onAdd = { editorTarget = EditorTarget(selectedDay, null) })
+                Reveal(delayMillis = 130) {
+                    EmptyDayCard(onAdd = { editorTarget = EditorTarget(selectedDay, null) })
+                }
             }
         } else {
             itemsIndexed(
@@ -161,13 +182,15 @@ fun ScheduleScreen(
                 key = { index, lesson ->
                     "${selectedDay.iso}-${lesson.startMin}-${lesson.endMin}-${lesson.subject}-$index"
                 },
-            ) { _, lesson ->
-                LessonCard(
-                    lesson = lesson,
-                    timeFormat = timeFormat,
-                    onEdit = { editorTarget = EditorTarget(selectedDay, lesson) },
-                    onDelete = { onDeleteLesson(selectedDay, lesson) },
-                )
+            ) { index, lesson ->
+                Reveal(delayMillis = 100 + index * 55) {
+                    LessonCard(
+                        lesson = lesson,
+                        timeFormat = timeFormat,
+                        onEdit = { editorTarget = EditorTarget(selectedDay, lesson) },
+                        onDelete = { onDeleteLesson(selectedDay, lesson) },
+                    )
+                }
             }
         }
     }
@@ -219,6 +242,16 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
         remaining >= dayMs -> formatDaysHours(remaining)
         else -> formatShortClock(remaining)
     }
+    val pulse = rememberInfiniteTransition(label = "today_live_pulse")
+    val dotAlpha by pulse.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "today_dot_alpha",
+    )
     GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -228,7 +261,7 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                 modifier = Modifier
                     .size(9.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(palette.accent),
+                    .background(palette.accent.copy(alpha = dotAlpha)),
             )
             Spacer(Modifier.width(8.dp))
             Text(
@@ -244,15 +277,25 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
             RowBadge(text = if (state.targetAtMillis != null) "LIVE" else "AI")
         }
         Spacer(Modifier.size(10.dp))
-        Text(
-            text = state.hero,
-            color = Color.White,
-            fontSize = 28.sp,
-            lineHeight = 33.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        AnimatedContent(
+            targetState = state.hero,
+            transitionSpec = {
+                (fadeIn(tween(240)) + slideInVertically(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                ) { height -> height / 5 }) togetherWith fadeOut(tween(160))
+            },
+            label = "today_hero_text",
+        ) { hero ->
+            Text(
+                text = hero,
+                color = Color.White,
+                fontSize = 28.sp,
+                lineHeight = 33.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (state.details.isNotBlank()) {
             Spacer(Modifier.size(5.dp))
             Text(
@@ -289,15 +332,23 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.size(3.dp))
-                Text(
-                    text = bigCountdown,
-                    color = Color.White,
-                    fontSize = if (bigCountdown.length > 9) 28.sp else 36.sp,
-                    lineHeight = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AnimatedContent(
+                    targetState = bigCountdown,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                    },
+                    label = "today_big_countdown",
+                ) { value ->
+                    Text(
+                        text = value,
+                        color = Color.White,
+                        fontSize = if (value.length > 9) 28.sp else 36.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -510,6 +561,7 @@ private fun LessonCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        onClick = onEdit,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(

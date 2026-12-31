@@ -17,7 +17,7 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 WIDTH, HEIGHT = 1280, 600
 
 TEXTS = {

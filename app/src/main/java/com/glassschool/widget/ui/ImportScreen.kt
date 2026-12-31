@@ -2,11 +2,21 @@ package com.glassschool.widget.ui
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +59,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -303,6 +316,16 @@ private fun PhotoPickerCard(
     onRemoveImage: (Uri) -> Unit,
 ) {
     val palette = LocalGlassPalette.current
+    val hintPulse = rememberInfiniteTransition(label = "photo_hint_pulse")
+    val iconPulse by hintPulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "photo_hint_icon_pulse",
+    )
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         if (images.isEmpty()) {
             Column(
@@ -312,6 +335,10 @@ private fun PhotoPickerCard(
                 Box(
                     modifier = Modifier
                         .size(66.dp)
+                        .graphicsLayer {
+                            scaleX = iconPulse
+                            scaleY = iconPulse
+                        }
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -455,13 +482,30 @@ private fun PhotoThumb(
 private fun AddPhotoTile(enabled: Boolean, onClick: () -> Unit) {
     val palette = LocalGlassPalette.current
     val shape = RoundedCornerShape(20.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 800f),
+        label = "add_photo_press",
+    )
     Column(
         modifier = Modifier
             .size(96.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
             .background(palette.accent.copy(alpha = if (enabled) 0.08f else 0.03f))
             .border(1.dp, palette.accent.copy(alpha = if (enabled) 0.35f else 0.15f), shape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = palette.accent.copy(alpha = 0.3f)),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

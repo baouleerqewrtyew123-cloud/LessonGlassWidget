@@ -4,6 +4,26 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,9 +43,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -44,16 +67,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glassschool.widget.R
+import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.reminders.ReminderNotifier
 import com.glassschool.widget.ui.theme.GlassCard
 import com.glassschool.widget.ui.theme.LiquidBackground
@@ -63,6 +91,8 @@ private const val STEP_COUNT = 5
 
 @Composable
 fun OnboardingScreen(
+    theme: AppTheme,
+    onThemeChange: (AppTheme) -> Unit,
     onFinish: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenImport: () -> Unit,
@@ -76,6 +106,17 @@ fun OnboardingScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted -> notificationsGranted = granted }
 
+    val brandPulse by rememberInfiniteTransition(label = "onboarding_brand")
+        .animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "onboarding_brand_pulse",
+        )
+
     Box(modifier = Modifier.fillMaxSize()) {
         LiquidBackground()
         Column(
@@ -88,6 +129,13 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = brandPulse)),
+                )
+                Spacer(Modifier.width(7.dp))
                 Text(
                     text = "GLASSSCHOOL",
                     color = palette.accent,
@@ -99,57 +147,94 @@ fun OnboardingScreen(
                 TextButton(onClick = onFinish) {
                     Text(
                         text = "Пропустить",
-                        color = Color.White.copy(alpha = 0.55f),
+                        color = Color.White.copy(alpha = 0.76f),
                         fontSize = 13.sp,
                     )
                 }
             }
 
-            Column(
+            AnimatedContent(
+                targetState = step,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                when (step) {
-                    0 -> WelcomeStep()
-                    1 -> ScheduleStep(onOpenImport = onOpenImport, onOpenSchedule = onOpenSchedule)
-                    2 -> WidgetStep()
-                    3 -> ReminderStep(
-                        granted = notificationsGranted,
-                        onRequestPermission = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                notificationsGranted = true
-                            }
-                        },
-                        onOpenSettings = onOpenSettings,
-                    )
-                    else -> BackgroundStep()
+                    .fillMaxWidth(),
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    val direction = if (forward) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = tween(420, easing = FastOutSlowInEasing),
+                    ) { width -> direction * width / 3 } +
+                        fadeIn(tween(320)) +
+                        scaleIn(
+                            initialScale = 0.94f,
+                            animationSpec = tween(420, easing = FastOutSlowInEasing),
+                        )) togetherWith
+                        (slideOutHorizontally(
+                            animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        ) { width -> -direction * width / 4 } +
+                            fadeOut(tween(200)) +
+                            scaleOut(
+                                targetScale = 0.96f,
+                                animationSpec = tween(300, easing = FastOutSlowInEasing),
+                            ))
+                },
+                label = "onboarding_step",
+            ) { currentStep ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    when (currentStep) {
+                        0 -> WelcomeStep(theme = theme, onThemeChange = onThemeChange)
+                        1 -> ScheduleStep(onOpenImport = onOpenImport, onOpenSchedule = onOpenSchedule)
+                        2 -> WidgetStep()
+                        3 -> ReminderStep(
+                            granted = notificationsGranted,
+                            onRequestPermission = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    notificationsGranted = true
+                                }
+                            },
+                            onOpenSettings = onOpenSettings,
+                        )
+                        else -> BackgroundStep()
+                    }
                 }
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(STEP_COUNT) { index ->
+                    val width by animateDpAsState(
+                        targetValue = if (index == step) 26.dp else 7.dp,
+                        animationSpec = spring(dampingRatio = 0.6f, stiffness = 480f),
+                        label = "onboarding_dot_width",
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (index == step) palette.accent else Color.White.copy(alpha = 0.26f),
+                        animationSpec = tween(280),
+                        label = "onboarding_dot_color",
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
-                            .size(if (index == step) 22.dp else 7.dp, 7.dp)
+                            .size(width = width, height = 7.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(
-                                if (index == step) palette.accent else Color.White.copy(alpha = 0.22f),
-                            ),
+                            .background(dotColor),
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -159,6 +244,7 @@ fun OnboardingScreen(
                         text = "Назад",
                         onClick = { step -= 1 },
                         modifier = Modifier.weight(1f),
+                        icon = Icons.Rounded.ArrowBack,
                     )
                 }
                 PrimaryButton(
@@ -167,6 +253,11 @@ fun OnboardingScreen(
                         if (step == STEP_COUNT - 1) onFinish() else step += 1
                     },
                     modifier = Modifier.weight(1.3f),
+                    icon = if (step == STEP_COUNT - 1) {
+                        Icons.Rounded.AutoAwesome
+                    } else {
+                        Icons.Rounded.ArrowForward
+                    },
                 )
             }
         }
@@ -176,17 +267,17 @@ fun OnboardingScreen(
 @Composable
 private fun StepTitle(title: String, subtitle: String) {
     Column {
-        Text(
+        AnimatedGradientText(
             text = title,
-            color = Color.White,
-            fontSize = 28.sp,
-            lineHeight = 33.sp,
-            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 28,
+            lineHeight = 33,
+            textAlign = TextAlign.Start,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = subtitle,
-            color = Color.White.copy(alpha = 0.62f),
+            color = Color.White.copy(alpha = 0.7f),
             fontSize = 14.sp,
             lineHeight = 21.sp,
         )
@@ -201,8 +292,8 @@ private fun FeatureRow(icon: ImageVector, title: String, text: String) {
             modifier = Modifier
                 .size(38.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(palette.accent.copy(alpha = 0.14f))
-                .border(1.dp, palette.accent.copy(alpha = 0.28f), RoundedCornerShape(13.dp)),
+                .background(palette.accent.copy(alpha = 0.16f))
+                .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -222,7 +313,7 @@ private fun FeatureRow(icon: ImageVector, title: String, text: String) {
             )
             Text(
                 text = text,
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.64f),
                 fontSize = 12.5.sp,
                 lineHeight = 18.sp,
             )
@@ -231,63 +322,280 @@ private fun FeatureRow(icon: ImageVector, title: String, text: String) {
 }
 
 @Composable
-private fun WelcomeStep() {
+private fun FeatureChip(
+    icon: ImageVector,
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalGlassPalette.current
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.glassTop.copy(alpha = 0.72f),
+                        palette.glassBottom.copy(alpha = 0.58f),
+                    ),
+                ),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(palette.accent.copy(alpha = 0.15f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(24.dp)),
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(palette.accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CalendarMonth,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = palette.accent,
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(15.dp),
                 )
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.width(7.dp))
             Text(
-                text = "GlassSchool",
+                text = title,
                 color = Color.White,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = text,
+            color = Color.White.copy(alpha = 0.64f),
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun WelcomeStep(theme: AppTheme, onThemeChange: (AppTheme) -> Unit) {
+    val palette = LocalGlassPalette.current
+    val infinite = rememberInfiniteTransition(label = "welcome_hero")
+    val pulse by infinite.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "welcome_pulse_value",
+    )
+    val float by infinite.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "welcome_float_value",
+    )
+    val spin by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(12000, easing = LinearEasing),
+        ),
+        label = "welcome_ring_spin",
+    )
+    val glow by infinite.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "welcome_glow_value",
+    )
+    val iconFloat by animateFloatAsState(
+        targetValue = float,
+        animationSpec = tween(120),
+        label = "welcome_icon_float",
+    )
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(modifier = Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .graphicsLayer {
+                            rotationZ = spin
+                            scaleX = pulse
+                            scaleY = pulse
+                        }
+                        .clip(CircleShape)
+                        .background(
+                            Brush.sweepGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    palette.accent.copy(alpha = 0.85f),
+                                    palette.accentSecondary.copy(alpha = 0.85f),
+                                    Color.Transparent,
+                                    palette.accent.copy(alpha = 0.55f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(94.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    palette.accent.copy(alpha = 0.20f + 0.22f * glow),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(78.dp)
+                        .graphicsLayer { translationY = iconFloat }
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.glassTop.copy(alpha = 0.96f),
+                                    palette.glassBottom.copy(alpha = 0.96f),
+                                ),
+                            ),
+                        )
+                        .border(1.dp, palette.accent.copy(alpha = 0.5f), RoundedCornerShape(26.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(38.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            AnimatedGradientText(
+                text = "GlassSchool",
+                fontSize = 40,
+                lineHeight = 44,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Расписание, звонки и каникулы под рукой — на виджете и в приложении",
-                color = Color.White.copy(alpha = 0.62f),
+                color = Color.White.copy(alpha = 0.7f),
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                FeatureRow(
+
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ЦВЕТОВАЯ ТЕМА",
+                            color = palette.accent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.3.sp,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        AnimatedContent(
+                            targetState = theme,
+                            transitionSpec = {
+                                (fadeIn(tween(220)) +
+                                    scaleIn(initialScale = 0.9f, animationSpec = tween(240))) togetherWith
+                                    fadeOut(tween(140))
+                            },
+                            label = "welcome_theme_name",
+                        ) { current ->
+                            Text(
+                                text = current.title,
+                                color = Color.White,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = theme == AppTheme.CRIMSON,
+                        enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+                        exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+                    ) {
+                        RowBadge(text = "По умолчанию")
+                    }
+                }
+                ThemeSwatchRow(theme = theme, onThemeChange = onThemeChange)
+                Text(
+                    text = "Crimson Glass включена по умолчанию. Нажмите на кружок, чтобы примерить любую из 10 тем — экран перекрасится сразу.",
+                    color = Color.White.copy(alpha = 0.66f),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FeatureChip(
                     icon = Icons.Rounded.CalendarMonth,
-                    title = "Живой виджет 4×2",
-                    text = "Текущий или следующий урок, день и отсчёт до звонка — в днях и часах",
+                    title = "Виджет 4×2",
+                    text = "урок и отсчёт до звонка",
+                    modifier = Modifier.weight(1f),
                 )
-                FeatureRow(
+                FeatureChip(
                     icon = Icons.Rounded.AutoAwesome,
-                    title = "AI-импорт по фото",
-                    text = "Расписание со снимка → готовые уроки (Gemini, OpenAI, OpenRouter)",
+                    title = "AI-импорт",
+                    text = "расписание по фото",
+                    modifier = Modifier.weight(1f),
                 )
-                FeatureRow(
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FeatureChip(
                     icon = Icons.Rounded.Notifications,
-                    title = "Напоминания и выходные",
-                    text = "Уведомление перед первым уроком и свои выходные с любым текстом",
+                    title = "Напоминания",
+                    text = "перед первым уроком",
+                    modifier = Modifier.weight(1f),
                 )
-                FeatureRow(
+                FeatureChip(
                     icon = Icons.Rounded.Palette,
-                    title = "Свой фон и стекло",
-                    text = "Темы, своё фото с блюром, прозрачный виджет прямо на обоях",
+                    title = "Свой фон",
+                    text = "фото, блюр и стекло",
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -311,7 +619,7 @@ private fun ScheduleStep(onOpenImport: () -> Unit, onOpenSchedule: () -> Unit) {
                 )
                 Text(
                     text = "Сфотографируйте дневник или расписание. Модель распознает дни, время, предметы и кабинеты. Ключ провайдера укажите в «Настройках → Нейросеть для фото».",
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = Color.White.copy(alpha = 0.64f),
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
                 )
@@ -333,7 +641,7 @@ private fun ScheduleStep(onOpenImport: () -> Unit, onOpenSchedule: () -> Unit) {
                 )
                 Text(
                     text = "Выберите день и нажмите «+ Урок»: время, предмет, кабинет и учитель.",
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = Color.White.copy(alpha = 0.64f),
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
                 )
@@ -363,7 +671,7 @@ private fun WidgetStep() {
                 .fillMaxWidth()
                 .heightIn(max = 190.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)),
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)),
         )
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -452,7 +760,7 @@ private fun BackgroundStep() {
         }
         Text(
             text = "Всё это доступно в разделе «Настройки». Удачного учебного года!",
-            color = Color.White.copy(alpha = 0.58f),
+            color = Color.White.copy(alpha = 0.66f),
             fontSize = 13.sp,
             lineHeight = 19.sp,
         )
@@ -467,7 +775,7 @@ private fun NumberedHint(number: String, text: String) {
             modifier = Modifier
                 .size(26.dp)
                 .clip(RoundedCornerShape(50))
-                .background(palette.accent.copy(alpha = 0.16f)),
+                .background(palette.accent.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -480,7 +788,7 @@ private fun NumberedHint(number: String, text: String) {
         Spacer(Modifier.width(10.dp))
         Text(
             text = text,
-            color = Color.White.copy(alpha = 0.78f),
+            color = Color.White.copy(alpha = 0.84f),
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
             modifier = Modifier.weight(1f),

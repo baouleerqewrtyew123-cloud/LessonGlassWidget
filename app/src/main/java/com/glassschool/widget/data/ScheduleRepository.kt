@@ -134,8 +134,8 @@ class ScheduleRepository(context: Context) {
     }
 
     fun loadTheme(): AppTheme {
-        val raw = prefs.getString(KEY_THEME, AppTheme.GRAPHITE.name)
-        return AppTheme.entries.firstOrNull { it.name == raw } ?: AppTheme.GRAPHITE
+        val raw = prefs.getString(KEY_THEME, AppTheme.CRIMSON.name)
+        return AppTheme.entries.firstOrNull { it.name == raw } ?: AppTheme.CRIMSON
     }
 
     fun saveTheme(theme: AppTheme) {

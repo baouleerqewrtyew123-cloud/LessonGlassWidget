@@ -1,9 +1,15 @@
 package com.glassschool.widget.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +48,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -654,8 +663,8 @@ fun SettingsScreen(
 
         item {
             Text(
-                text = "GlassSchool · v1.4.0\nKotlin · Jetpack Compose · Android 16 (API 36) · без рекламы и трекеров",
-                color = Color.White.copy(alpha = 0.3f),
+                text = "GlassSchool · v1.5.0\nKotlin · Jetpack Compose · Android 16 (API 36) · без рекламы и трекеров",
+                color = Color.White.copy(alpha = 0.5f),
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp),
@@ -966,89 +975,52 @@ private fun ProviderChip(
 ) {
     val palette = LocalGlassPalette.current
     val shape = RoundedCornerShape(16.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 800f),
+        label = "provider_chip_press",
+    )
+    val background by animateColorAsState(
+        targetValue = if (selected) palette.accent.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.32f),
+        animationSpec = tween(220),
+        label = "provider_chip_background",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) palette.accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.14f),
+        animationSpec = tween(220),
+        label = "provider_chip_border",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) palette.accent else Color.White.copy(alpha = 0.84f),
+        animationSpec = tween(220),
+        label = "provider_chip_text",
+    )
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
-            .background(
-                if (selected) palette.accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.045f),
+            .background(background)
+            .border(width = 1.dp, color = borderColor, shape = shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = palette.accent.copy(alpha = 0.3f)),
+                role = Role.RadioButton,
+                onClick = onClick,
             )
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.1f),
-                shape = shape,
-            )
-            .clickable(onClick = onClick)
             .padding(vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = title,
-            color = if (selected) palette.accent else Color.White.copy(alpha = 0.7f),
+            color = textColor,
             fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
-    }
-}
-
-@Composable
-private fun ThemeTile(
-    option: AppTheme,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = LocalGlassPalette.current
-    val preview = paletteFor(option)
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                if (selected) palette.accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.035f),
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.10f),
-                shape = shape,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            preview.accent,
-                            preview.background,
-                            preview.accentSecondary.copy(alpha = 0.7f),
-                        ),
-                    ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
-        )
-        Spacer(Modifier.width(7.dp))
-        Text(
-            text = option.title,
-            color = Color.White,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            Spacer(Modifier.width(3.dp))
-            Icon(
-                imageVector = Icons.Rounded.CheckCircle,
-                contentDescription = "Выбрано",
-                tint = palette.accent,
-                modifier = Modifier.size(16.dp),
-            )
-        }
     }
 }
