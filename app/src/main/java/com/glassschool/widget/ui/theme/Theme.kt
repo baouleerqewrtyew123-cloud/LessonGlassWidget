@@ -1,73 +1,91 @@
 package com.glassschool.widget.ui.theme
 
-import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.ripple
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import com.glassschool.widget.data.AppBackgroundMode
+import androidx.compose.ui.unit.sp
 import com.glassschool.widget.data.AppTheme
 import com.glassschool.widget.data.AppearanceSettings
 import com.glassschool.widget.data.BackgroundSettings
 import com.glassschool.widget.data.FontPreset
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.glassschool.widget.data.StyleMode
 import java.io.File
+
+/**
+ * Design tokens for all three looks (ported from GlassAlarm 2.4):
+ *  - DEFAULT       – deep dark surfaces, classic.
+ *  - LIQUID_GLASS  – dark translucent glass with luminous colour orbs and hairline specular rims.
+ *  - FROSTED_GLASS – light milky frosted panels over a soft pastel backdrop.
+ */
+@Immutable
+data class GlassColors(
+    val isGlass: Boolean,
+    val isFrosted: Boolean,
+    val isLight: Boolean,
+    val bgTop: Color,
+    val bgBottom: Color,
+    val cardTop: Color,
+    val cardBottom: Color,
+    val cardBorderStrong: Color,
+    val cardBorder: Color,
+    val cardBorderSoft: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val accent: Color,
+    val accentSecondary: Color,
+    val glowA: Color,
+    val glowB: Color,
+    val glowC: Color,
+    val onAccent: Color,
+    val surface: Color,
+    val surfaceHigh: Color,
+    val fieldBg: Color,
+    val fieldBorder: Color,
+    val divider: Color,
+    val success: Color,
+    val danger: Color,
+    val navBackground: Color,
+    val navSelected: Color,
+    /** Opaque-ish container for bottom sheets. */
+    val sheet: Color,
+    /** Opaque-ish container for dialogs and popup menus. */
+    val dialog: Color,
+    /** Scrim colour laid over the user background image. */
+    val scrim: Color,
+    /** Highlight colour for hairlines and specular edges. */
+    val specular: Color,
+    /** Colour used for soft elevation shadows. */
+    val shadow: Color,
+)
+
+val LocalGlassColors = staticCompositionLocalOf<GlassColors> {
+    error("GlassSchoolTheme missing")
+}
+val LocalStyleMode = staticCompositionLocalOf<StyleMode> { StyleMode.LIQUID_GLASS }
+val LocalAccentTheme = staticCompositionLocalOf<AppTheme> { AppTheme.CRIMSON }
+val LocalBackground = staticCompositionLocalOf { BackgroundSettings() }
+val LocalGlassAlpha = staticCompositionLocalOf { 1f }
 
 @Immutable
 data class GlassPalette(
@@ -82,12 +100,17 @@ data class GlassPalette(
     val blobPrimary: Color,
     val blobSecondary: Color,
     val minimal: Boolean,
+    /** Deeper, saturated accents used by the light Frosted Glass style. */
+    val lightAccent: Color,
+    val lightAccentSecondary: Color,
+    val lightGlow: Color,
 )
 
 /**
  * Every theme pairs a bright accent with a dark `onAccent` ink color, so primary
- * buttons (accent fill) always keep a high contrast label. Secondary buttons use a
- * dark translucent fill with a white label. Contrast is checked in [contrastRatio].
+ * buttons (accent fill) always keep a high contrast label. The light variants are
+ * used by Frosted Glass where the backdrop is milky white. Contrast is checked
+ * in [contrastRatio] by `ThemeContrastTest`.
  */
 fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
     AppTheme.GRAPHITE -> GlassPalette(
@@ -102,6 +125,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFF4A6FB5),
         blobSecondary = Color(0xFF7A86A6),
         minimal = false,
+        lightAccent = Color(0xFF4F5BD5),
+        lightAccentSecondary = Color(0xFF3B82F6),
+        lightGlow = Color(0xFF6366F1),
     )
 
     AppTheme.CRIMSON -> GlassPalette(
@@ -116,6 +142,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFFFF2D55),
         blobSecondary = Color(0xFF7A1E3A),
         minimal = false,
+        lightAccent = Color(0xFFE11D48),
+        lightAccentSecondary = Color(0xFFFB7185),
+        lightGlow = Color(0xFFF43F5E),
     )
 
     AppTheme.BLUE -> GlassPalette(
@@ -130,6 +159,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFF2D7DFF),
         blobSecondary = Color(0xFF2A4FA0),
         minimal = false,
+        lightAccent = Color(0xFF2563EB),
+        lightAccentSecondary = Color(0xFF0EA5E9),
+        lightGlow = Color(0xFF3B82F6),
     )
 
     AppTheme.PURPLE -> GlassPalette(
@@ -144,6 +176,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFF8B5CF6),
         blobSecondary = Color(0xFF5B2CA0),
         minimal = false,
+        lightAccent = Color(0xFF7C3AED),
+        lightAccentSecondary = Color(0xFFA855F7),
+        lightGlow = Color(0xFF8B5CF6),
     )
 
     AppTheme.GREEN -> GlassPalette(
@@ -158,6 +193,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFF10B981),
         blobSecondary = Color(0xFF1F6A4A),
         minimal = false,
+        lightAccent = Color(0xFF059669),
+        lightAccentSecondary = Color(0xFF10B981),
+        lightGlow = Color(0xFF10B981),
     )
 
     AppTheme.ORANGE -> GlassPalette(
@@ -172,6 +210,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFFFF7A1A),
         blobSecondary = Color(0xFF9A4A1A),
         minimal = false,
+        lightAccent = Color(0xFFEA580C),
+        lightAccentSecondary = Color(0xFFF97316),
+        lightGlow = Color(0xFFFB923C),
     )
 
     AppTheme.YELLOW -> GlassPalette(
@@ -186,6 +227,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFFF5C518),
         blobSecondary = Color(0xFF8A7318),
         minimal = false,
+        lightAccent = Color(0xFFD97706),
+        lightAccentSecondary = Color(0xFFEAB308),
+        lightGlow = Color(0xFFF59E0B),
     )
 
     AppTheme.TEAL -> GlassPalette(
@@ -200,6 +244,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFF14B8A6),
         blobSecondary = Color(0xFF1A6B7A),
         minimal = false,
+        lightAccent = Color(0xFF0D9488),
+        lightAccentSecondary = Color(0xFF14B8A6),
+        lightGlow = Color(0xFF14B8A6),
     )
 
     AppTheme.PINK -> GlassPalette(
@@ -214,6 +261,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color(0xFFFF4FA3),
         blobSecondary = Color(0xFF8A2A64),
         minimal = false,
+        lightAccent = Color(0xFFDB2777),
+        lightAccentSecondary = Color(0xFFEC4899),
+        lightGlow = Color(0xFFF472B6),
     )
 
     AppTheme.MINIMAL -> GlassPalette(
@@ -228,6 +278,9 @@ fun paletteFor(theme: AppTheme): GlassPalette = when (theme) {
         blobPrimary = Color.Transparent,
         blobSecondary = Color.Transparent,
         minimal = true,
+        lightAccent = Color(0xFF4B5563),
+        lightAccentSecondary = Color(0xFF6B7280),
+        lightGlow = Color(0xFF9CA3AF),
     )
 }
 
@@ -247,134 +300,168 @@ private fun luminance(color: Color): Float {
 /** Crimson Glass is the product default, including on the very first welcome screen. */
 val DefaultAppTheme: AppTheme = AppTheme.CRIMSON
 
-val LocalGlassPalette = staticCompositionLocalOf { paletteFor(DefaultAppTheme) }
-val LocalBackground = staticCompositionLocalOf { BackgroundSettings() }
-val LocalGlassAlpha = staticCompositionLocalOf { 1f }
-
-@Composable
-fun GlassSchoolTheme(
-    theme: AppTheme,
-    appearance: AppearanceSettings = AppearanceSettings(),
-    background: BackgroundSettings = BackgroundSettings(),
-    content: @Composable () -> Unit,
-) {
-    val target = paletteFor(theme)
-    val transition = updateTransition(targetState = target, label = "palette_transition")
-    val paletteBackground by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_background",
-    ) { state -> state.background }
-    val paletteSurfaceSolid by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_surface",
-    ) { state -> state.surfaceSolid }
-    val paletteAccent by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_accent",
-    ) { state -> state.accent }
-    val paletteAccentSecondary by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_accent_secondary",
-    ) { state -> state.accentSecondary }
-    val paletteOnAccent by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_on_accent",
-    ) { state -> state.onAccent }
-    val paletteGlassTop by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_glass_top",
-    ) { state -> state.glassTop }
-    val paletteGlassBottom by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_glass_bottom",
-    ) { state -> state.glassBottom }
-    val paletteGlassBorder by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_glass_border",
-    ) { state -> state.glassBorder }
-    val paletteBlobPrimary by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_blob_primary",
-    ) { state -> state.blobPrimary }
-    val paletteBlobSecondary by transition.animateColor(
-        transitionSpec = { tween(420, easing = FastOutSlowInEasing) },
-        label = "palette_blob_secondary",
-    ) { state -> state.blobSecondary }
-    val palette = GlassPalette(
-        background = paletteBackground,
-        surfaceSolid = paletteSurfaceSolid,
-        accent = paletteAccent,
-        accentSecondary = paletteAccentSecondary,
-        onAccent = paletteOnAccent,
-        glassTop = paletteGlassTop,
-        glassBottom = paletteGlassBottom,
-        glassBorder = paletteGlassBorder,
-        blobPrimary = paletteBlobPrimary,
-        blobSecondary = paletteBlobSecondary,
-        minimal = target.minimal,
-    )
-    val colorScheme = darkColorScheme(
-        primary = palette.accent,
-        onPrimary = palette.onAccent,
-        primaryContainer = palette.accent.copy(alpha = 0.20f),
-        onPrimaryContainer = Color.White,
-        secondary = palette.accentSecondary,
-        onSecondary = palette.onAccent,
-        secondaryContainer = palette.accent.copy(alpha = 0.16f),
-        onSecondaryContainer = Color.White,
-        tertiary = palette.accentSecondary,
-        onTertiary = palette.onAccent,
-        background = palette.background,
-        onBackground = Color.White,
-        surface = palette.surfaceSolid,
-        onSurface = Color.White,
-        surfaceVariant = palette.surfaceSolid,
-        onSurfaceVariant = Color.White.copy(alpha = 0.72f),
-        surfaceContainerLowest = palette.background,
-        surfaceContainerLow = palette.surfaceSolid,
-        surfaceContainer = palette.surfaceSolid,
-        surfaceContainerHigh = palette.glassTop.copy(alpha = 1f),
-        surfaceContainerHighest = palette.glassTop.copy(alpha = 1f),
-        inverseSurface = Color(0xFFF1EEF0),
-        inverseOnSurface = Color(0xFF17131A),
-        inversePrimary = palette.background,
-        outline = Color.White.copy(alpha = 0.24f),
-        outlineVariant = Color.White.copy(alpha = 0.12f),
-        error = Color(0xFFFF7A85),
-        onError = Color(0xFF2A0509),
-        scrim = Color.Black,
-    )
-    val fontFamily = remember(
-        appearance.customFontPath,
-        appearance.fontRevision,
-        appearance.fontPreset,
-    ) {
-        customFontFamily(appearance) ?: presetFontFamily(appearance.fontPreset)
+/** Accent pair preview for theme swatches, adapted to the active style. */
+fun palettePreview(theme: AppTheme, style: StyleMode = StyleMode.LIQUID_GLASS): Pair<Color, Color> {
+    val p = paletteFor(theme)
+    return if (style == StyleMode.FROSTED_GLASS) {
+        p.lightAccent to p.lightAccentSecondary
+    } else {
+        p.accent to p.accentSecondary
     }
-    val typography = remember(fontFamily) { Typography().withFontFamily(fontFamily) }
-    val density = LocalDensity.current
-    val scaledDensity = Density(
-        density = density.density,
-        fontScale = density.fontScale * appearance.fontScale,
-    )
+}
 
-    CompositionLocalProvider(
-        LocalGlassPalette provides palette,
-        LocalBackground provides background,
-        LocalGlassAlpha provides background.glassOpacity,
-        LocalDensity provides scaledDensity,
-        // Never bake a white color into the global text style: Material components
-        // (buttons, snackbars, chips...) rely on LocalContentColor for readable contrast.
-        LocalTextStyle provides TextStyle(fontFamily = fontFamily),
-        LocalContentColor provides Color.White,
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = typography,
-            content = content,
+fun styleDescription(style: StyleMode): String = when (style) {
+    StyleMode.DEFAULT ->
+        "Глубокий тёмный фон, чёткий контраст и акцентный цвет — классический вид без стекла."
+    StyleMode.LIQUID_GLASS ->
+        "Тонкие полупрозрачные стеклянные карточки с волосяной кромкой, светящиеся цветные сферы и мягкие блики."
+    StyleMode.FROSTED_GLASS ->
+        "Молочные матовые панели на мягком светлом фоне, воздушная глубина и деликатные акценты."
+}
+
+fun buildGlassColors(
+    style: StyleMode,
+    palette: AppTheme,
+    glassDepth: Float = 0.5f,
+): GlassColors = buildGlassColors(style, paletteFor(palette), glassDepth)
+
+/**
+ * Builds the full token set. [glassDepth] 0 -> 0.55x density, 0.5 -> 1x, 1 -> 1.45x
+ * and only affects the Liquid / Frosted glass fills.
+ */
+fun buildGlassColors(
+    style: StyleMode,
+    p: GlassPalette,
+    glassDepth: Float = 0.5f,
+): GlassColors {
+    val depth = 0.55f + glassDepth.coerceIn(0f, 1f) * 0.9f
+    return when (style) {
+        StyleMode.LIQUID_GLASS -> GlassColors(
+            isGlass = true,
+            isFrosted = false,
+            isLight = false,
+            bgTop = p.background,
+            bgBottom = lerp(p.background, Color.Black, 0.45f),
+            cardTop = Color(0xFFB9CAFF).copy(alpha = 0.105f * depth),
+            cardBottom = Color(0xFF9FB4FF).copy(alpha = 0.038f * depth),
+            cardBorderStrong = Color.White.copy(alpha = 0.34f),
+            cardBorder = Color.White.copy(alpha = 0.13f),
+            cardBorderSoft = Color.White.copy(alpha = 0.035f),
+            textPrimary = Color(0xFFF8FAFF),
+            textSecondary = Color(0xFFC6D0E8),
+            textTertiary = Color(0xFF8D99B8),
+            accent = p.accent,
+            accentSecondary = p.accentSecondary,
+            glowA = p.blobPrimary,
+            glowB = p.blobSecondary,
+            glowC = p.accent,
+            onAccent = p.onAccent,
+            surface = Color.White.copy(alpha = 0.065f * depth),
+            surfaceHigh = Color.White.copy(alpha = 0.11f * depth),
+            fieldBg = Color.White.copy(alpha = 0.055f * depth),
+            fieldBorder = Color.White.copy(alpha = 0.13f),
+            divider = Color.White.copy(alpha = 0.07f),
+            success = Color(0xFF34D399),
+            danger = Color(0xFFFF5D7A),
+            navBackground = lerp(Color(0xFF05060C), p.background, 0.5f).copy(alpha = 0.64f),
+            navSelected = Color.White.copy(alpha = 0.12f),
+            sheet = p.surfaceSolid,
+            dialog = lerp(p.surfaceSolid, p.background, 0.25f),
+            scrim = Color.Black,
+            specular = Color.White,
+            shadow = Color.Black,
+        )
+        StyleMode.FROSTED_GLASS -> GlassColors(
+            isGlass = true,
+            isFrosted = true,
+            isLight = true,
+            bgTop = Color(0xFFF3F6FD),
+            bgBottom = Color(0xFFDCE4F4),
+            cardTop = Color.White.copy(alpha = (0.68f * depth).coerceAtMost(0.94f)),
+            cardBottom = Color.White.copy(alpha = (0.36f * depth).coerceAtMost(0.82f)),
+            cardBorderStrong = Color.White.copy(alpha = 0.98f),
+            cardBorder = Color.White.copy(alpha = 0.72f),
+            cardBorderSoft = Color.White.copy(alpha = 0.28f),
+            textPrimary = Color(0xFF0F1320),
+            textSecondary = Color(0xFF4B556B),
+            textTertiary = Color(0xFF8792A8),
+            accent = p.lightAccent,
+            accentSecondary = p.lightAccentSecondary,
+            glowA = p.lightGlow,
+            glowB = p.lightAccentSecondary,
+            glowC = p.accent,
+            onAccent = Color.White,
+            surface = Color.White.copy(alpha = (0.50f * depth).coerceAtMost(0.85f)),
+            surfaceHigh = Color.White.copy(alpha = (0.72f * depth).coerceAtMost(0.95f)),
+            fieldBg = Color.White.copy(alpha = (0.56f * depth).coerceAtMost(0.9f)),
+            fieldBorder = Color.White.copy(alpha = 0.90f),
+            divider = Color(0xFF0F1320).copy(alpha = 0.08f),
+            success = Color(0xFF059669),
+            danger = Color(0xFFE11D48),
+            navBackground = Color.White.copy(alpha = (0.62f * depth).coerceAtMost(0.9f)),
+            navSelected = Color.White.copy(alpha = 0.88f),
+            sheet = Color(0xFFF6F8FD),
+            dialog = Color(0xFFF8FAFF),
+            scrim = Color(0xFFE7EDF9),
+            specular = Color.White,
+            shadow = Color(0xFF1B2A4A),
+        )
+        StyleMode.DEFAULT -> GlassColors(
+            isGlass = false,
+            isFrosted = false,
+            isLight = false,
+            bgTop = Color(0xFF08080D),
+            bgBottom = Color(0xFF050508),
+            cardTop = Color(0xFF15151B),
+            cardBottom = Color(0xFF101015),
+            cardBorderStrong = Color.White.copy(alpha = 0.13f),
+            cardBorder = Color.White.copy(alpha = 0.055f),
+            cardBorderSoft = Color.White.copy(alpha = 0.02f),
+            textPrimary = Color(0xFFF5F5F7),
+            textSecondary = Color(0xFFA2A2AE),
+            textTertiary = Color(0xFF6B6B76),
+            accent = p.accent,
+            accentSecondary = p.accentSecondary,
+            glowA = p.blobPrimary,
+            glowB = p.blobSecondary,
+            glowC = p.accent,
+            onAccent = p.onAccent,
+            surface = Color(0xFF1A1A21),
+            surfaceHigh = Color(0xFF23232C),
+            fieldBg = Color(0xFF17171D),
+            fieldBorder = Color.White.copy(alpha = 0.09f),
+            divider = Color.White.copy(alpha = 0.06f),
+            success = Color(0xFF34D399),
+            danger = Color(0xFFFF4D6D),
+            navBackground = Color(0xFF0C0C11),
+            navSelected = Color.White.copy(alpha = 0.09f),
+            sheet = Color(0xFF111116),
+            dialog = Color(0xFF17171D),
+            scrim = Color.Black,
+            specular = Color.White,
+            shadow = Color.Black,
         )
     }
 }
+
+/** Thin, airy 2026 typography: light display weights and tighter tracking on big numerals. */
+private fun scaledTypography(base: Typography, family: FontFamily): Typography = base.copy(
+    displayLarge = base.displayLarge.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 46.sp, lineHeight = 50.sp, letterSpacing = (-1.4).sp),
+    displayMedium = base.displayMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = (-1.2).sp),
+    displaySmall = base.displaySmall.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 33.sp, lineHeight = 38.sp, letterSpacing = (-0.8).sp),
+    headlineLarge = base.headlineLarge.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 33.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = base.headlineMedium.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 29.sp, letterSpacing = (-0.3).sp),
+    headlineSmall = base.headlineSmall.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 25.sp),
+    titleLarge = base.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 24.sp),
+    titleMedium = base.titleMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
+    titleSmall = base.titleSmall.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp),
+    bodyLarge = base.bodyLarge.copy(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyMedium = base.bodyMedium.copy(fontFamily = family, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = base.bodySmall.copy(fontFamily = family, fontSize = 12.sp, lineHeight = 17.sp),
+    labelLarge = base.labelLarge.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp),
+    labelMedium = base.labelMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = base.labelSmall.copy(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 13.sp),
+)
 
 private fun customFontFamily(appearance: AppearanceSettings): FontFamily? {
     if (appearance.customFontPath.isBlank()) return null
@@ -394,245 +481,157 @@ private fun presetFontFamily(preset: FontPreset): FontFamily = when (preset) {
     )
 }
 
-private fun Typography.withFontFamily(family: FontFamily): Typography = copy(
-    displayLarge = displayLarge.copy(fontFamily = family),
-    displayMedium = displayMedium.copy(fontFamily = family),
-    displaySmall = displaySmall.copy(fontFamily = family),
-    headlineLarge = headlineLarge.copy(fontFamily = family),
-    headlineMedium = headlineMedium.copy(fontFamily = family),
-    headlineSmall = headlineSmall.copy(fontFamily = family),
-    titleLarge = titleLarge.copy(fontFamily = family),
-    titleMedium = titleMedium.copy(fontFamily = family),
-    titleSmall = titleSmall.copy(fontFamily = family),
-    bodyLarge = bodyLarge.copy(fontFamily = family),
-    bodyMedium = bodyMedium.copy(fontFamily = family),
-    bodySmall = bodySmall.copy(fontFamily = family),
-    labelLarge = labelLarge.copy(fontFamily = family),
-    labelMedium = labelMedium.copy(fontFamily = family),
-    labelSmall = labelSmall.copy(fontFamily = family),
-)
-
 @Composable
-fun LiquidBackground(modifier: Modifier = Modifier) {
-    val palette = LocalGlassPalette.current
-    val settings = LocalBackground.current
-    val infinite = rememberInfiniteTransition(label = "liquid_background")
-    val phaseA by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(15000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "liquid_phase_a",
+private fun animateGlassColors(target: GlassColors): GlassColors {
+    val t = updateTransition(targetState = target, label = "glass_colors")
+    val spec = tween<Color>(durationMillis = 420, easing = FastOutSlowInEasing)
+    val bgTop by t.animateColor(transitionSpec = { spec }, label = "bgTop") { it.bgTop }
+    val bgBottom by t.animateColor(transitionSpec = { spec }, label = "bgBottom") { it.bgBottom }
+    val cardTop by t.animateColor(transitionSpec = { spec }, label = "cardTop") { it.cardTop }
+    val cardBottom by t.animateColor(transitionSpec = { spec }, label = "cardBottom") { it.cardBottom }
+    val cardBorderStrong by t.animateColor(transitionSpec = { spec }, label = "cardBorderStrong") { it.cardBorderStrong }
+    val cardBorder by t.animateColor(transitionSpec = { spec }, label = "cardBorder") { it.cardBorder }
+    val cardBorderSoft by t.animateColor(transitionSpec = { spec }, label = "cardBorderSoft") { it.cardBorderSoft }
+    val textPrimary by t.animateColor(transitionSpec = { spec }, label = "textPrimary") { it.textPrimary }
+    val textSecondary by t.animateColor(transitionSpec = { spec }, label = "textSecondary") { it.textSecondary }
+    val textTertiary by t.animateColor(transitionSpec = { spec }, label = "textTertiary") { it.textTertiary }
+    val accent by t.animateColor(transitionSpec = { spec }, label = "accent") { it.accent }
+    val accentSecondary by t.animateColor(transitionSpec = { spec }, label = "accentSecondary") { it.accentSecondary }
+    val glowA by t.animateColor(transitionSpec = { spec }, label = "glowA") { it.glowA }
+    val glowB by t.animateColor(transitionSpec = { spec }, label = "glowB") { it.glowB }
+    val glowC by t.animateColor(transitionSpec = { spec }, label = "glowC") { it.glowC }
+    val onAccent by t.animateColor(transitionSpec = { spec }, label = "onAccent") { it.onAccent }
+    val surface by t.animateColor(transitionSpec = { spec }, label = "surface") { it.surface }
+    val surfaceHigh by t.animateColor(transitionSpec = { spec }, label = "surfaceHigh") { it.surfaceHigh }
+    val fieldBg by t.animateColor(transitionSpec = { spec }, label = "fieldBg") { it.fieldBg }
+    val fieldBorder by t.animateColor(transitionSpec = { spec }, label = "fieldBorder") { it.fieldBorder }
+    val divider by t.animateColor(transitionSpec = { spec }, label = "divider") { it.divider }
+    val success by t.animateColor(transitionSpec = { spec }, label = "success") { it.success }
+    val danger by t.animateColor(transitionSpec = { spec }, label = "danger") { it.danger }
+    val navBackground by t.animateColor(transitionSpec = { spec }, label = "navBackground") { it.navBackground }
+    val navSelected by t.animateColor(transitionSpec = { spec }, label = "navSelected") { it.navSelected }
+    val sheet by t.animateColor(transitionSpec = { spec }, label = "sheet") { it.sheet }
+    val dialog by t.animateColor(transitionSpec = { spec }, label = "dialog") { it.dialog }
+    val scrim by t.animateColor(transitionSpec = { spec }, label = "scrim") { it.scrim }
+    val specular by t.animateColor(transitionSpec = { spec }, label = "specular") { it.specular }
+    val shadow by t.animateColor(transitionSpec = { spec }, label = "shadow") { it.shadow }
+    return GlassColors(
+        isGlass = target.isGlass,
+        isFrosted = target.isFrosted,
+        isLight = target.isLight,
+        bgTop = bgTop,
+        bgBottom = bgBottom,
+        cardTop = cardTop,
+        cardBottom = cardBottom,
+        cardBorderStrong = cardBorderStrong,
+        cardBorder = cardBorder,
+        cardBorderSoft = cardBorderSoft,
+        textPrimary = textPrimary,
+        textSecondary = textSecondary,
+        textTertiary = textTertiary,
+        accent = accent,
+        accentSecondary = accentSecondary,
+        glowA = glowA,
+        glowB = glowB,
+        glowC = glowC,
+        onAccent = onAccent,
+        surface = surface,
+        surfaceHigh = surfaceHigh,
+        fieldBg = fieldBg,
+        fieldBorder = fieldBorder,
+        divider = divider,
+        success = success,
+        danger = danger,
+        navBackground = navBackground,
+        navSelected = navSelected,
+        sheet = sheet,
+        dialog = dialog,
+        scrim = scrim,
+        specular = specular,
+        shadow = shadow,
     )
-    val phaseB by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(21000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "liquid_phase_b",
-    )
-    val image by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = settings.appMode,
-        key2 = settings.imagePath,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            if (settings.appMode == AppBackgroundMode.IMAGE && settings.imagePath.isNotBlank()) {
-                val file = File(settings.imagePath)
-                if (file.exists()) {
-                    runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
-        }
-    }
-    Box(modifier = modifier.fillMaxSize().background(palette.background)) {
-        val photo = image
-        if (photo != null) {
-            Image(
-                bitmap = photo,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.06f
-                        scaleY = 1.06f
-                    }
-                    .blur(settings.blur.dp),
-            )
-            if (settings.dim > 0f) {
-                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.dim)))
-            }
-        }
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = size.width
-            val height = size.height
-            val driftX = (phaseA - 0.5f) * width * 0.18f
-            val driftY = (phaseB - 0.5f) * height * 0.10f
-
-            if (!palette.minimal) {
-                val radiusOne = width * (0.95f + 0.08f * phaseB)
-                val centerOne = Offset(width * 0.92f + driftX, height * 0.06f + driftY * 0.6f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.blobPrimary.copy(alpha = 0.40f + 0.10f * phaseB),
-                            Color.Transparent,
-                        ),
-                        center = centerOne,
-                        radius = radiusOne,
-                    ),
-                    radius = radiusOne,
-                    center = centerOne,
-                )
-
-                val radiusTwo = width * (1.05f + 0.06f * phaseA)
-                val centerTwo = Offset(-width * 0.12f - driftX * 0.8f, height * 0.72f - driftY)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.blobSecondary.copy(alpha = 0.26f + 0.08f * phaseA),
-                            Color.Transparent,
-                        ),
-                        center = centerTwo,
-                        radius = radiusTwo,
-                    ),
-                    radius = radiusTwo,
-                    center = centerTwo,
-                )
-
-                val radiusThree = width * 0.8f
-                val centerThree = Offset(width * 0.86f + driftX * 0.6f, height * 0.97f + driftY * 0.4f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.blobPrimary.copy(alpha = 0.12f + 0.08f * phaseA),
-                            Color.Transparent,
-                        ),
-                        center = centerThree,
-                        radius = radiusThree,
-                    ),
-                    radius = radiusThree,
-                    center = centerThree,
-                )
-
-                val radiusFour = width * 0.62f
-                val centerFour = Offset(width * 0.22f + driftX * 0.5f, height * 0.18f - driftY * 0.5f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.accent.copy(alpha = 0.10f + 0.07f * phaseB),
-                            Color.Transparent,
-                        ),
-                        center = centerFour,
-                        radius = radiusFour,
-                    ),
-                    radius = radiusFour,
-                    center = centerFour,
-                )
-            }
-
-            // Slow diagonal light sweep — keeps the glass alive even in Minimal.
-            val sweep = width * 0.55f
-            val sweepX = -sweep + (width + sweep * 2f) * phaseA
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.045f), Color.Transparent),
-                    start = Offset(sweepX, 0f),
-                    end = Offset(sweepX + sweep, height),
-                ),
-                topLeft = Offset(sweepX * 0.4f, 0f),
-                size = Size(width, height),
-            )
-
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.04f), Color.Transparent),
-                    startY = 0f,
-                    endY = height * 0.28f,
-                ),
-            )
-        }
-    }
 }
 
 @Composable
-fun GlassCard(
-    modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(28.dp),
-    contentPadding: PaddingValues = PaddingValues(18.dp),
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+fun GlassSchoolTheme(
+    theme: AppTheme,
+    appearance: AppearanceSettings = AppearanceSettings(),
+    background: BackgroundSettings = BackgroundSettings(),
+    content: @Composable () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
-    val glassAlpha = LocalGlassAlpha.current
-    val glassTop = palette.glassTop.copy(alpha = palette.glassTop.alpha * glassAlpha)
-    val glassBottom = palette.glassBottom.copy(alpha = palette.glassBottom.alpha * glassAlpha)
-    val fill = if (palette.minimal) {
-        Modifier.background(glassTop)
-    } else {
-        Modifier.background(
-            Brush.verticalGradient(listOf(glassTop, glassBottom)),
-        )
+    val targetColors = remember(theme, appearance.style) {
+        buildGlassColors(appearance.style, paletteFor(theme))
     }
-
-    // Cards fade and glide in when composed (also when lazily scrolled into view).
-    var appeared by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { appeared = true }
-    val appear by animateFloatAsState(
-        targetValue = if (appeared) 1f else 0f,
-        animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing),
-        label = "glass_card_appear",
-    )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 0.975f else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.55f,
-            stiffness = 800f,
-        ),
-        label = "glass_card_press",
-    )
-
-    var cardModifier = modifier
-        .graphicsLayer {
-            alpha = appear
-            translationY = (1f - appear) * 18.dp.toPx()
-            scaleX = pressScale
-            scaleY = pressScale
+    val colors = animateGlassColors(targetColors)
+    val colorScheme = remember(colors) {
+        if (colors.isLight) {
+            lightColorScheme(
+                primary = colors.accent,
+                onPrimary = colors.onAccent,
+                primaryContainer = colors.accent.copy(alpha = 0.16f),
+                onPrimaryContainer = colors.textPrimary,
+                secondary = colors.accentSecondary,
+                onSecondary = colors.onAccent,
+                background = colors.bgTop,
+                onBackground = colors.textPrimary,
+                surface = colors.sheet,
+                onSurface = colors.textPrimary,
+                surfaceVariant = colors.surfaceHigh,
+                onSurfaceVariant = colors.textSecondary,
+                outline = colors.cardBorder,
+                outlineVariant = colors.divider,
+                error = colors.danger,
+                onError = Color.White,
+            )
+        } else {
+            darkColorScheme(
+                primary = colors.accent,
+                onPrimary = colors.onAccent,
+                primaryContainer = colors.accent.copy(alpha = 0.18f),
+                onPrimaryContainer = colors.textPrimary,
+                secondary = colors.accentSecondary,
+                onSecondary = colors.onAccent,
+                background = colors.bgTop,
+                onBackground = colors.textPrimary,
+                surface = colors.sheet,
+                onSurface = colors.textPrimary,
+                surfaceVariant = colors.surfaceHigh,
+                onSurfaceVariant = colors.textSecondary,
+                outline = colors.cardBorder,
+                outlineVariant = colors.divider,
+                error = colors.danger,
+                onError = Color.White,
+            )
         }
-        .clip(shape)
-        .then(fill)
-        .border(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = if (palette.minimal) 0.18f else 0.36f),
-                    palette.glassBorder.copy(alpha = 0.45f),
-                ),
-            ),
-            shape = shape,
-        )
-    if (onClick != null) {
-        cardModifier = cardModifier.clickable(
-            interactionSource = interactionSource,
-            indication = ripple(color = palette.accent.copy(alpha = 0.35f)),
-            role = Role.Button,
-            onClick = onClick,
+    }
+    val fontFamily = remember(
+        appearance.customFontPath,
+        appearance.fontRevision,
+        appearance.fontPreset,
+    ) {
+        customFontFamily(appearance) ?: presetFontFamily(appearance.fontPreset)
+    }
+    val typography = remember(fontFamily) { scaledTypography(Typography(), fontFamily) }
+    val density = LocalDensity.current
+    val scaledDensity = Density(
+        density = density.density,
+        fontScale = density.fontScale * appearance.fontScale,
+    )
+
+    CompositionLocalProvider(
+        LocalGlassColors provides colors,
+        LocalStyleMode provides appearance.style,
+        LocalAccentTheme provides theme,
+        LocalBackground provides background,
+        LocalGlassAlpha provides background.glassOpacity.coerceIn(0.35f, 1f),
+        LocalDensity provides scaledDensity,
+        LocalTextStyle provides TextStyle(fontFamily = fontFamily),
+        LocalContentColor provides colors.textPrimary,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            content = content,
         )
     }
-    Column(
-        modifier = cardModifier.padding(contentPadding),
-        content = content,
-    )
 }

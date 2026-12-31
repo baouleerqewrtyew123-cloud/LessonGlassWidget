@@ -4,13 +4,11 @@ import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -40,10 +38,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -51,21 +45,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.glassschool.widget.core.formatReminderOffset
 import com.glassschool.widget.data.AppBackgroundMode
 import com.glassschool.widget.data.BackgroundSettings
@@ -77,11 +66,7 @@ import com.glassschool.widget.data.WidgetBackgroundMode
 import com.glassschool.widget.data.formatDayOffRange
 import com.glassschool.widget.data.formatVacationShortDate
 import com.glassschool.widget.reminders.ReminderNotifier
-import com.glassschool.widget.ui.theme.GlassCard
-import com.glassschool.widget.ui.theme.LocalGlassPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
+import com.glassschool.widget.ui.theme.LocalGlassColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -95,62 +80,40 @@ fun BackgroundSettingsCard(
     onClearImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     var blur by remember(background.blur) { mutableFloatStateOf(background.blur) }
     var dim by remember(background.dim) { mutableFloatStateOf(background.dim) }
     var glass by remember(background.glassOpacity) { mutableFloatStateOf(background.glassOpacity) }
     var widgetBlur by remember(background.widgetBlur) { mutableFloatStateOf(background.widgetBlur) }
     var widgetDim by remember(background.widgetDim) { mutableFloatStateOf(background.widgetDim) }
 
-    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        padding = PaddingValues(16.dp),
+        shape = RoundedCornerShape(26.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "Фон приложения",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
             )
-            Row(
+            SegmentedControl(
+                options = AppBackgroundMode.entries.map { it to it.title },
+                selected = background.appMode,
+                onSelect = { mode -> onSave(background.copy(appMode = mode)) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AppBackgroundMode.entries.forEach { mode ->
-                    GlassPill(
-                        text = mode.title,
-                        selected = background.appMode == mode,
-                        onClick = { onSave(background.copy(appMode = mode)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            )
 
             if (background.appMode == AppBackgroundMode.IMAGE) {
-                val preview by produceState<ImageBitmap?>(null, background.imagePath) {
-                    value = withContext(Dispatchers.IO) {
-                        if (background.imagePath.isNotBlank()) {
-                            val file = File(background.imagePath)
-                            if (file.exists()) {
-                                runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
-                            } else {
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
-                }
-                val bitmap = preview
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = "Превью фона",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp)),
-                    )
+                BackgroundImagePreview(
+                    path = background.imagePath,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(130.dp),
+                    shape = RoundedCornerShape(20.dp),
+                )
+                if (background.hasImage) {
                     GlassSlider(
                         label = "Размытие фона",
                         valueLabel = "${blur.roundToInt()}",
@@ -175,24 +138,26 @@ fun BackgroundSettingsCard(
                             text = "Заменить фото",
                             onClick = onPickImage,
                             modifier = Modifier.weight(1f),
+                            compact = true,
                         )
-                        GlassPill(
+                        SecondaryButton(
                             text = "Убрать",
-                            selected = false,
                             onClick = onClearImage,
+                            modifier = Modifier.weight(1f),
+                            compact = true,
                         )
                     }
                 } else {
                     Text(
                         text = "Фото ещё не выбрано — выберите картинку из галереи.",
-                        color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
                     )
                     SecondaryButton(
                         text = "Выбрать фото",
                         onClick = onPickImage,
                         modifier = Modifier.fillMaxWidth(),
+                        compact = true,
                     )
                 }
             }
@@ -210,49 +175,40 @@ fun BackgroundSettingsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(c.divider),
             )
 
             Text(
                 text = "Фон виджета",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
             )
-            Row(
+            SegmentedControl(
+                options = WidgetBackgroundMode.entries.map { it to it.title },
+                selected = background.widgetMode,
+                onSelect = { mode -> onSave(background.copy(widgetMode = mode)) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                WidgetBackgroundMode.entries.forEach { mode ->
-                    GlassPill(
-                        text = mode.title,
-                        selected = background.widgetMode == mode,
-                        onClick = { onSave(background.copy(widgetMode = mode)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            )
 
             when (background.widgetMode) {
                 WidgetBackgroundMode.CLEAR -> Text(
                     text = "Виджет станет полупрозрачным: под ним будет виден рабочий стол и ваши обои.",
-                    color = palette.accent.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.accent,
                 )
 
                 WidgetBackgroundMode.IMAGE -> {
                     if (!background.hasImage) {
                         Text(
                             text = "Для фона виджета нужно выбрать фото — оно же используется на фоне приложения.",
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textSecondary,
                         )
                         SecondaryButton(
                             text = "Выбрать фото",
                             onClick = onPickImage,
                             modifier = Modifier.fillMaxWidth(),
+                            compact = true,
                         )
                     } else {
                         GlassSlider(
@@ -281,51 +237,12 @@ fun BackgroundSettingsCard(
 }
 
 @Composable
-private fun GlassSlider(
-    label: String,
-    valueLabel: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    onFinished: () -> Unit,
-) {
-    val palette = LocalGlassPalette.current
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = label,
-                color = Color.White.copy(alpha = 0.82f),
-                fontSize = 13.sp,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = valueLabel,
-                color = palette.accent,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
-            onValueChangeFinished = onFinished,
-            valueRange = range,
-            colors = SliderDefaults.colors(
-                thumbColor = palette.accent,
-                activeTrackColor = palette.accent,
-                inactiveTrackColor = Color.White.copy(alpha = 0.14f),
-            ),
-        )
-    }
-}
-
-@Composable
 fun ReminderSettingsCard(
     reminder: ReminderSettings,
     onSave: (ReminderSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val context = LocalContext.current
     var notificationsGranted by remember { mutableStateOf(ReminderNotifier.notificationsAllowed(context)) }
     var exactAllowed by remember { mutableStateOf(canScheduleExact(context)) }
@@ -341,8 +258,12 @@ fun ReminderSettingsCard(
         notificationsGranted = ReminderNotifier.notificationsAllowed(context)
     }
 
-    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        padding = PaddingValues(16.dp),
+        shape = RoundedCornerShape(26.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -350,9 +271,8 @@ fun ReminderSettingsCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Напоминание перед школой",
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.textPrimary,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -361,30 +281,23 @@ fun ReminderSettingsCard(
                         } else {
                             "Выключено"
                         },
-                        color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
                     )
                 }
-                Switch(
+                Spacer(Modifier.width(10.dp))
+                GlassSwitch(
                     checked = reminder.enabled,
                     onCheckedChange = { enabled -> onSave(reminder.copy(enabled = enabled)) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = palette.onAccent,
-                        checkedTrackColor = palette.accent,
-                        uncheckedThumbColor = Color.White.copy(alpha = 0.65f),
-                        uncheckedTrackColor = Color.White.copy(alpha = 0.14f),
-                        uncheckedBorderColor = Color.White.copy(alpha = 0.22f),
-                    ),
                 )
             }
 
             if (reminder.enabled) {
                 Text(
                     text = "ЗА СКОЛЬКО ДО ПЕРВОГО УРОКА",
-                    color = Color.White.copy(alpha = 0.4f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.0.sp,
+                    color = c.textTertiary,
                 )
                 Row(
                     modifier = Modifier
@@ -393,7 +306,7 @@ fun ReminderSettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ReminderSettings.PRESETS.forEach { preset ->
-                        GlassPill(
+                        SelectableChip(
                             text = formatReminderOffset(preset),
                             selected = reminder.minutesBefore == preset,
                             onClick = { onSave(reminder.copy(minutesBefore = preset)) },
@@ -404,9 +317,8 @@ fun ReminderSettingsCard(
                 if (notificationsGranted) {
                     Text(
                         text = "Уведомления разрешены ✓",
-                        color = palette.accent,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.success,
                     )
                 } else {
                     PrimaryButton(
@@ -439,6 +351,7 @@ fun ReminderSettingsCard(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        compact = true,
                     )
                 }
 
@@ -447,18 +360,19 @@ fun ReminderSettingsCard(
                     onValueChange = { messageDraft = it.take(140) },
                     label = "Текст напоминания",
                     placeholder = ReminderSettings.DEFAULT_MESSAGE,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 SecondaryButton(
                     text = "Сохранить текст",
                     onClick = { onSave(reminder.copy(message = messageDraft)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = messageDraft.trim() != reminder.message,
+                    compact = true,
                 )
                 Text(
                     text = "Например: «${ReminderSettings.DEFAULT_MESSAGE}». Уведомление приходит один раз перед первым уроком и не приходит на каникулах, в выходные и в отмеченные выходные дни.",
-                    color = Color.White.copy(alpha = 0.42f),
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
                 )
             }
         }
@@ -482,17 +396,20 @@ fun DayOffSettingsCard(
     onSave: (DayOffSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     var messageDraft by remember(dayOffs.message) { mutableStateOf(dayOffs.message) }
     var editor by remember { mutableStateOf<DayOffEditorTarget?>(null) }
 
-    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        padding = PaddingValues(16.dp),
+        shape = RoundedCornerShape(26.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Text(
                 text = "Выходные дни недели",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
             )
             Row(
                 modifier = Modifier
@@ -502,7 +419,7 @@ fun DayOffSettingsCard(
             ) {
                 Weekday.entries.forEach { day ->
                     val selected = day in dayOffs.weeklyDays
-                    GlassPill(
+                    SelectableChip(
                         text = day.short,
                         selected = selected,
                         onClick = {
@@ -519,15 +436,14 @@ fun DayOffSettingsCard(
 
             Text(
                 text = "Отдельные даты",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
             )
             if (dayOffs.periods.isEmpty()) {
                 Text(
                     text = "Пока нет отмеченных дат",
-                    color = Color.White.copy(alpha = 0.4f),
-                    fontSize = 12.5.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
                 )
             } else {
                 dayOffs.periods.forEachIndexed { index, period ->
@@ -549,6 +465,7 @@ fun DayOffSettingsCard(
                 onClick = { editor = DayOffEditorTarget(null, null) },
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Rounded.Add,
+                compact = true,
             )
 
             GlassTextField(
@@ -556,18 +473,19 @@ fun DayOffSettingsCard(
                 onValueChange = { messageDraft = it.take(80) },
                 label = "Текст на виджете в выходной",
                 placeholder = DayOffSettings.DEFAULT_MESSAGE,
+                modifier = Modifier.fillMaxWidth(),
             )
             SecondaryButton(
                 text = "Сохранить текст",
                 onClick = { onSave(dayOffs.copy(message = messageDraft)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = messageDraft.trim() != dayOffs.message,
+                compact = true,
             )
             Text(
                 text = "Когда наступит выходной, виджет крупно покажет этот текст и отсчёт до следующего учебного дня.",
-                color = Color.White.copy(alpha = 0.42f),
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textTertiary,
             )
         }
     }
@@ -597,61 +515,53 @@ private fun DayOffRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
-    val shape = RoundedCornerShape(16.dp)
+    val c = LocalGlassColors.current
+    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
-            .padding(start = 12.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
+            .background(c.surface)
+            .border(0.8.dp, c.cardBorder, shape)
+            .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Выходной",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
+                color = c.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = formatDayOffRange(period),
-                color = Color.White.copy(alpha = 0.55f),
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onEdit)
-                .padding(8.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Edit,
-                contentDescription = "Изменить выходной",
-                tint = palette.accent,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onDelete)
-                .padding(8.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Delete,
-                contentDescription = "Удалить выходной",
-                tint = Color.White.copy(alpha = 0.5f),
-                modifier = Modifier.size(19.dp),
-            )
-        }
+        GlassIconButton(
+            icon = Icons.Rounded.Edit,
+            contentDescription = "Изменить выходной",
+            onClick = onEdit,
+            size = 34.dp,
+            iconSize = 17.dp,
+            tint = c.accent,
+            background = Color.Transparent,
+        )
+        Spacer(Modifier.width(4.dp))
+        GlassIconButton(
+            icon = Icons.Rounded.Delete,
+            contentDescription = "Удалить выходной",
+            onClick = onDelete,
+            size = 34.dp,
+            iconSize = 17.dp,
+            tint = c.textSecondary,
+            background = Color.Transparent,
+        )
     }
 }
 
@@ -661,7 +571,7 @@ private fun DayOffEditDialog(
     onDismiss: () -> Unit,
     onSave: (DayOffPeriod) -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val today = remember { LocalDate.now() }
     var start by remember { mutableStateOf(initial?.start ?: today) }
     var end by remember { mutableStateOf(initial?.end ?: today) }
@@ -672,13 +582,12 @@ private fun DayOffEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
-        containerColor = palette.surfaceSolid,
+        containerColor = c.dialog,
         title = {
             Text(
                 text = if (initial == null) "Добавить выходной" else "Изменить выходной",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
+                color = c.textPrimary,
             )
         },
         text = {
@@ -696,8 +605,8 @@ private fun DayOffEditDialog(
                 error?.let { message ->
                     Text(
                         text = message,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.danger,
                     )
                 }
             }
@@ -714,14 +623,19 @@ private fun DayOffEditDialog(
             ) {
                 Text(
                     text = "Сохранить",
-                    color = palette.accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.accent,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Отмена", color = Color.White.copy(alpha = 0.6f))
+                Text(
+                    text = "Отмена",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.textSecondary,
+                )
             }
         },
     )
@@ -761,36 +675,36 @@ private fun DayOffDateField(
     date: LocalDate,
     onClick: () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.035f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+            .background(c.fieldBg)
+            .border(0.8.dp, c.fieldBorder, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                color = Color.White.copy(alpha = 0.5f),
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
+                color = c.textTertiary,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = formatVacationShortDate(date),
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = c.textPrimary,
             )
         }
         Icon(
             imageVector = Icons.Rounded.CalendarMonth,
             contentDescription = null,
-            tint = palette.accent,
+            tint = c.accent,
             modifier = Modifier.size(20.dp),
         )
     }

@@ -10,6 +10,23 @@ enum class TimeFormat(val title: String, val sample: String) {
     }
 }
 
+/**
+ * Visual style of the app, mirroring GlassAlarm:
+ *  - DEFAULT       — deep dark surfaces, classic alarm-app look.
+ *  - LIQUID_GLASS  — dark translucent glass with luminous colour orbs and hairline specular rims.
+ *  - FROSTED_GLASS — light milky frosted panels over a soft pastel backdrop.
+ */
+enum class StyleMode(val title: String) {
+    DEFAULT("По умолчанию"),
+    LIQUID_GLASS("Liquid Glass"),
+    FROSTED_GLASS("Frosted Glass");
+
+    companion object {
+        fun fromName(raw: String?): StyleMode =
+            entries.firstOrNull { it.name == raw } ?: LIQUID_GLASS
+    }
+}
+
 enum class FontPreset(val title: String) {
     SYSTEM("Системный"),
     SERIF("С засечками"),
@@ -18,6 +35,7 @@ enum class FontPreset(val title: String) {
 }
 
 data class AppearanceSettings(
+    val style: StyleMode = StyleMode.LIQUID_GLASS,
     val fontScale: Float = 1f,
     val timeFormat: TimeFormat = TimeFormat.H24,
     val fontPreset: FontPreset = FontPreset.SYSTEM,

@@ -13,7 +13,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +37,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,11 +76,10 @@ import com.glassschool.widget.data.formatRoom
 import com.glassschool.widget.data.formatVacationRange
 import com.glassschool.widget.data.parseTimeToMinutes
 import com.glassschool.widget.data.pluralDays
+import com.glassschool.widget.data.pluralLessons
 import com.glassschool.widget.data.rangeText
 import com.glassschool.widget.data.startText
-import com.glassschool.widget.data.pluralLessons
-import com.glassschool.widget.ui.theme.GlassCard
-import com.glassschool.widget.ui.theme.LocalGlassPalette
+import com.glassschool.widget.ui.theme.LocalGlassColors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -127,12 +123,11 @@ fun ScheduleScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ScreenHeader(
-                eyebrow = "GlassSchool",
+            MainHeader(
                 title = "Расписание",
                 subtitle = todayTitle,
             )
@@ -232,7 +227,7 @@ private fun formatTodayTitle(date: LocalDate): String {
 
 @Composable
 private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val remaining = state.targetAtMillis?.let { target ->
         (target - now.toInstant().toEpochMilli()).coerceAtLeast(0L)
     }
@@ -252,31 +247,34 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
         ),
         label = "today_dot_alpha",
     )
-    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = PaddingValues(18.dp),
+        shape = RoundedCornerShape(30.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(9.dp)
+                    .size(7.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(palette.accent.copy(alpha = dotAlpha)),
+                    .background(c.accent.copy(alpha = dotAlpha)),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = state.dayLabel,
-                color = Color.White.copy(alpha = 0.72f),
-                fontSize = 10.5.sp,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp, fontSize = 10.5.sp),
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.1.sp,
+                color = c.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             RowBadge(text = if (state.targetAtMillis != null) "LIVE" else "AI")
         }
-        Spacer(Modifier.size(10.dp))
+        Spacer(Modifier.height(10.dp))
         AnimatedContent(
             targetState = state.hero,
             transitionSpec = {
@@ -288,26 +286,23 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
         ) { hero ->
             Text(
                 text = hero,
-                color = Color.White,
-                fontSize = 28.sp,
-                lineHeight = 33.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge,
+                color = c.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         if (state.details.isNotBlank()) {
-            Spacer(Modifier.size(5.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = state.details,
-                color = Color.White.copy(alpha = 0.62f),
-                fontSize = 13.5.sp,
-                lineHeight = 18.sp,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.size(14.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
@@ -318,20 +313,19 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                 modifier = Modifier
                     .weight(1.15f)
                     .clip(blockShape)
-                    .background(palette.accent.copy(alpha = 0.10f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.24f), blockShape)
+                    .background(c.surface)
+                    .border(0.8.dp, c.cardBorder, blockShape)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Text(
                     text = state.countdownLabel,
-                    color = palette.accent,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.0.sp,
+                    color = c.accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.size(3.dp))
+                Spacer(Modifier.height(3.dp))
                 AnimatedContent(
                     targetState = bigCountdown,
                     transitionSpec = {
@@ -341,10 +335,11 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
                 ) { value ->
                     Text(
                         text = value,
-                        color = Color.White,
-                        fontSize = if (value.length > 9) 28.sp else 36.sp,
-                        lineHeight = 40.sp,
-                        fontWeight = FontWeight.Bold,
+                        color = c.textPrimary,
+                        fontSize = if (value.length > 9) 28.sp else 38.sp,
+                        lineHeight = 42.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-1.2).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -353,19 +348,17 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.nextLabel,
-                    color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.0.sp,
+                    color = c.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.size(4.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = state.nextText,
-                    color = Color.White.copy(alpha = 0.92f),
-                    fontSize = 13.5.sp,
-                    lineHeight = 18.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textPrimary.copy(alpha = 0.92f),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -377,27 +370,24 @@ private fun TodayGlassCard(state: WidgetState, now: ZonedDateTime) {
 
 @Composable
 private fun VacationCountdownCard(status: VacationStatus) {
-    val palette = LocalGlassPalette.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    val c = LocalGlassColors.current
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        padding = PaddingValues(14.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(palette.accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CalendarMonth,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.width(11.dp))
+            IconBubble(
+                icon = Icons.Rounded.CalendarMonth,
+                tint = c.accent,
+                background = c.accent.copy(alpha = 0.12f),
+                size = 42.dp,
+                iconSize = 20.dp,
+            )
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (status.phase == VacationPhase.ACTIVE) {
@@ -405,25 +395,23 @@ private fun VacationCountdownCard(status: VacationStatus) {
                     } else {
                         "ДО КАНИКУЛ"
                     },
-                    color = palette.accent,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.0.sp,
+                    color = c.accent,
                     maxLines = 1,
                 )
-                Spacer(Modifier.size(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = status.period.normalizedTitle,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = c.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = formatVacationRange(status.period),
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -431,9 +419,9 @@ private fun VacationCountdownCard(status: VacationStatus) {
             Spacer(Modifier.width(10.dp))
             Text(
                 text = pluralDays(status.days),
-                color = Color.White,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = c.textPrimary,
                 textAlign = TextAlign.End,
                 maxLines = 1,
             )
@@ -455,7 +443,7 @@ private fun DaySelector(
     ) {
         Weekday.entries.forEach { day ->
             val count = schedule.lessonsFor(day).size
-            GlassPill(
+            SelectableChip(
                 text = if (count > 0) "${day.short} · $count" else day.short,
                 selected = day == selected,
                 onClick = { onSelect(day) },
@@ -471,6 +459,7 @@ private fun DayHeader(
     onAdd: () -> Unit,
     onClear: () -> Unit,
 ) {
+    val c = LocalGlassColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -478,74 +467,46 @@ private fun DayHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = day.title,
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                color = c.textPrimary,
             )
             Text(
                 text = if (lessonCount == 0) "Свободный день" else pluralLessons(lessonCount),
-                color = Color.White.copy(alpha = 0.5f),
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
             )
         }
         if (lessonCount > 0) {
-            Text(
-                text = "Очистить",
-                color = Color.White.copy(alpha = 0.55f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onClear)
-                    .padding(horizontal = 9.dp, vertical = 8.dp),
-            )
+            TextButton(onClick = onClear) {
+                Text(
+                    text = "Очистить",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.textSecondary,
+                )
+            }
         }
-        Spacer(Modifier.width(4.dp))
-        GlassPill(
+        PrimaryButton(
             text = "+ Урок",
-            selected = true,
             onClick = onAdd,
+            compact = true,
+            icon = Icons.Rounded.Add,
         )
     }
 }
 
 @Composable
 private fun EmptyDayCard(onAdd: () -> Unit) {
-    val palette = LocalGlassPalette.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CalendarMonth,
-                contentDescription = null,
-                tint = palette.accent,
-                modifier = Modifier.size(34.dp),
-            )
-            Spacer(Modifier.size(10.dp))
-            Text(
-                text = "В этот день уроков нет",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.size(5.dp))
-            Text(
-                text = "Добавьте урок вручную или загрузите фото расписания во вкладке «AI-импорт».",
-                color = Color.White.copy(alpha = 0.55f),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.size(14.dp))
-            SecondaryButton(
-                text = "Добавить урок",
-                onClick = onAdd,
-                icon = Icons.Rounded.Add,
-            )
-        }
+    EmptyStateCard(
+        icon = Icons.Rounded.CalendarMonth,
+        title = "В этот день уроков нет",
+        description = "Добавьте урок вручную или загрузите фото расписания во вкладке «AI-импорт».",
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SecondaryButton(
+            text = "Добавить урок",
+            onClick = onAdd,
+            icon = Icons.Rounded.Add,
+        )
     }
 }
 
@@ -556,57 +517,56 @@ private fun LessonCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        shape = RoundedCornerShape(24.dp),
+        padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         onClick = onEdit,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
-                modifier = Modifier.width(if (timeFormat == TimeFormat.H12) 70.dp else 56.dp),
+                modifier = Modifier.width(if (timeFormat == TimeFormat.H12) 70.dp else 54.dp),
             ) {
                 Text(
                     text = lesson.startText(timeFormat),
-                    color = Color.White,
-                    fontSize = if (timeFormat == TimeFormat.H12) 15.sp else 17.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = c.textPrimary,
+                    fontSize = if (timeFormat == TimeFormat.H12) 15.sp else 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.3).sp,
                     maxLines = 1,
                 )
                 Text(
                     text = lesson.endText(timeFormat),
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = c.textTertiary,
                     fontSize = 12.sp,
                     maxLines = 1,
                 )
-                Spacer(Modifier.size(5.dp))
+                Spacer(Modifier.height(5.dp))
                 Box(
                     modifier = Modifier
                         .width(22.dp)
                         .height(2.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(palette.accent.copy(alpha = 0.65f)),
+                        .background(c.accent.copy(alpha = 0.75f)),
                 )
             }
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = lesson.subject,
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    lineHeight = 21.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = c.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val meta = formatDetails(formatRoom(lesson.room), lesson.teacher)
                 if (meta.isNotBlank()) {
-                    Spacer(Modifier.size(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = meta,
-                        color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -617,19 +577,18 @@ private fun LessonCard(
                 icon = Icons.Rounded.Edit,
                 contentDescription = "Редактировать урок",
                 onClick = onEdit,
-                buttonSize = 32.dp,
-                iconSize = 16.dp,
-                background = Color.Transparent,
+                size = 36.dp,
+                iconSize = 17.dp,
+                tint = c.textSecondary,
             )
-            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(6.dp))
             GlassIconButton(
                 icon = Icons.Rounded.Delete,
                 contentDescription = "Удалить урок",
                 onClick = onDelete,
-                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                buttonSize = 32.dp,
-                iconSize = 16.dp,
-                background = Color.Transparent,
+                size = 36.dp,
+                iconSize = 17.dp,
+                tint = c.danger.copy(alpha = 0.9f),
             )
         }
     }
@@ -644,7 +603,7 @@ private fun LessonEditDialog(
     onDismiss: () -> Unit,
     onSave: (Lesson) -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     var start by remember(original, timeFormat) {
         mutableStateOf(original?.startText(timeFormat) ?: formatMinutes(8 * 60 + 30, timeFormat))
     }
@@ -659,13 +618,12 @@ private fun LessonEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
-        containerColor = palette.surfaceSolid,
+        containerColor = c.dialog,
         title = {
             Text(
                 text = if (original == null) "Новый урок" else "Редактировать урок",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
+                color = c.textPrimary,
             )
         },
         text = {
@@ -675,10 +633,9 @@ private fun LessonEditDialog(
             ) {
                 Text(
                     text = "${day.title} · расписание",
-                    color = palette.accent,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.2.sp,
+                    color = c.accent,
                 )
                 GlassTextField(
                     value = subject,
@@ -688,6 +645,7 @@ private fun LessonEditDialog(
                     },
                     label = "Предмет",
                     placeholder = "Например, алгебра",
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassTextField(
@@ -716,20 +674,21 @@ private fun LessonEditDialog(
                     onValueChange = { room = it },
                     label = "Кабинет",
                     placeholder = "204",
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 GlassTextField(
                     value = teacher,
                     onValueChange = { teacher = it },
                     label = "Учитель",
                     placeholder = "Необязательно",
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 val errorText = error
                 if (errorText != null) {
                     Text(
                         text = errorText,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.danger,
                     )
                 }
             }
@@ -776,14 +735,19 @@ private fun LessonEditDialog(
             ) {
                 Text(
                     text = "Сохранить",
-                    color = palette.accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.accent,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Отмена", color = Color.White.copy(alpha = 0.6f))
+                Text(
+                    text = "Отмена",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.textSecondary,
+                )
             }
         },
     )

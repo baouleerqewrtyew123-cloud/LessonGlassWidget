@@ -5,10 +5,8 @@ import android.net.Uri
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,7 +14,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +43,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,13 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,8 +72,7 @@ import com.glassschool.widget.data.TimeFormat
 import com.glassschool.widget.data.Weekday
 import com.glassschool.widget.data.formatTimeRange
 import com.glassschool.widget.data.pluralLessons
-import com.glassschool.widget.ui.theme.GlassCard
-import com.glassschool.widget.ui.theme.LocalGlassPalette
+import com.glassschool.widget.ui.theme.LocalGlassColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -107,32 +101,35 @@ fun ImportScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ScreenHeader(
-                eyebrow = "AI-импорт",
+            MainHeader(
                 title = "Фото → расписание",
                 subtitle = "Gemini и любые OpenAI-совместимые vision-модели",
             )
         }
         item {
-            ProviderSummaryCard(
-                providerTitle = provider.title,
-                model = model,
-                keyMissing = keyMissing,
-                onOpenSettings = onOpenSettings,
-            )
+            Reveal(delayMillis = 40) {
+                ProviderSummaryCard(
+                    providerTitle = provider.title,
+                    model = model,
+                    keyMissing = keyMissing,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
         }
 
         if (state is ImportUiState.Success) {
             item {
-                SuccessCard(
-                    schedule = state.schedule,
-                    onOpenSchedule = onOpenSchedule,
-                    onReset = onReset,
-                )
+                Reveal(delayMillis = 70) {
+                    SuccessCard(
+                        schedule = state.schedule,
+                        onOpenSchedule = onOpenSchedule,
+                        onReset = onReset,
+                    )
+                }
             }
             item {
                 ResultPreview(schedule = state.schedule, timeFormat = timeFormat)
@@ -142,12 +139,14 @@ fun ImportScreen(
             }
         } else {
             item {
-                PhotoPickerCard(
-                    images = images,
-                    enabled = !isLoading,
-                    onPickPhotos = onPickPhotos,
-                    onRemoveImage = onRemoveImage,
-                )
+                Reveal(delayMillis = 70) {
+                    PhotoPickerCard(
+                        images = images,
+                        enabled = !isLoading,
+                        onPickPhotos = onPickPhotos,
+                        onRemoveImage = onRemoveImage,
+                    )
+                }
             }
 
             if (state is ImportUiState.Loading) {
@@ -179,11 +178,12 @@ fun ImportScreen(
                     if (hasSchedule && images.isNotEmpty() && !keyMissing) {
                         Text(
                             text = "AI заменит текущее расписание после успешного распознавания.",
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalGlassColors.current.textTertiary,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
                         )
                     }
                     if (keyMissing) {
@@ -224,84 +224,73 @@ private fun ProviderSummaryCard(
     keyMissing: Boolean,
     onOpenSettings: () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
-        shape = RoundedCornerShape(22.dp),
+        padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        shape = RoundedCornerShape(24.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.14f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.3f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Spacer(Modifier.width(10.dp))
+            IconBubble(
+                icon = Icons.Rounded.AutoAwesome,
+                tint = c.accent,
+                background = c.accent.copy(alpha = 0.12f),
+                size = 42.dp,
+                iconSize = 20.dp,
+            )
+            Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "НЕЙРОСЕТЬ",
-                    color = Color.White.copy(alpha = 0.42f),
-                    fontSize = 9.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.0.sp,
+                    color = c.textTertiary,
+                    maxLines = 1,
                 )
-                Spacer(Modifier.size(2.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = "$providerTitle · $model",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = "Изменить",
-                color = palette.accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onOpenSettings)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-            )
+            TextButton(onClick = onOpenSettings) {
+                Text(
+                    text = "Изменить",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.accent,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
         if (keyMissing) {
-            Spacer(Modifier.size(10.dp))
+            Spacer(Modifier.height(10.dp))
+            val warnShape = RoundedCornerShape(14.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
-                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                    .clip(warnShape)
+                    .background(c.danger.copy(alpha = 0.10f))
+                    .border(0.8.dp, c.danger.copy(alpha = 0.28f), warnShape)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ErrorOutline,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = c.danger,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
                     text = "API-ключ не указан — импорт не запустится",
-                    color = Color(0xFFFFC2C2),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textPrimary,
                 )
             }
         }
@@ -315,18 +304,18 @@ private fun PhotoPickerCard(
     onPickPhotos: () -> Unit,
     onRemoveImage: (Uri) -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val hintPulse = rememberInfiniteTransition(label = "photo_hint_pulse")
     val iconPulse by hintPulse.animateFloat(
         initialValue = 1f,
-        targetValue = 1.08f,
+        targetValue = 1.06f,
         animationSpec = infiniteRepeatable(
             animation = tween(2000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "photo_hint_icon_pulse",
     )
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
         if (images.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -339,39 +328,30 @@ private fun PhotoPickerCard(
                             scaleX = iconPulse
                             scaleY = iconPulse
                         }
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    palette.accent.copy(alpha = 0.26f),
-                                    Color.White.copy(alpha = 0.04f),
-                                ),
-                            ),
-                        )
-                        .border(1.dp, palette.accent.copy(alpha = 0.42f), CircleShape),
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(c.accent.copy(alpha = 0.12f))
+                        .border(0.8.dp, c.accent.copy(alpha = 0.36f), RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PhotoCamera,
                         contentDescription = null,
-                        tint = palette.accent,
-                        modifier = Modifier.size(29.dp),
+                        tint = c.accent,
+                        modifier = Modifier.size(28.dp),
                     )
                 }
                 Spacer(Modifier.size(13.dp))
                 Text(
                     text = "Загрузите фото расписания",
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = c.textPrimary,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.size(5.dp))
                 Text(
                     text = "Подойдёт фото стенда, дневника или скриншот. Можно выбрать до ${MainViewModel.MAX_IMAGES} фото сразу — AI объединит дни в одно расписание.",
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.size(15.dp))
@@ -385,10 +365,9 @@ private fun PhotoPickerCard(
         } else {
             Text(
                 text = "ФОТО ДЛЯ РАСПОЗНАВАНИЯ · ${images.size}/${MainViewModel.MAX_IMAGES}",
-                color = Color.White.copy(alpha = 0.45f),
-                fontSize = 9.sp,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.1.sp,
+                color = c.textTertiary,
             )
             Spacer(Modifier.size(10.dp))
             Row(
@@ -411,9 +390,8 @@ private fun PhotoPickerCard(
             Spacer(Modifier.size(10.dp))
             Text(
                 text = "Нажмите × на фото, чтобы убрать его. Можно добавить до ${MainViewModel.MAX_IMAGES} изображений.",
-                color = Color.White.copy(alpha = 0.48f),
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textTertiary,
             )
         }
     }
@@ -426,19 +404,19 @@ private fun PhotoThumb(
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = uri) {
         value = withContext(Dispatchers.IO) {
             ImagePreparer.loadThumbnail(context, uri, 360)
         }
     }
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
     Box(
         modifier = Modifier
             .size(96.dp)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.13f), shape),
+            .background(c.surface)
+            .border(0.8.dp, c.cardBorder, shape),
     ) {
         val preview = bitmap
         if (preview != null) {
@@ -450,8 +428,10 @@ private fun PhotoThumb(
             )
         } else {
             CircularProgressIndicator(
-                modifier = Modifier.size(22.dp).align(Alignment.Center),
-                color = palette.accent,
+                modifier = Modifier
+                    .size(22.dp)
+                    .align(Alignment.Center),
+                color = c.accent,
                 strokeWidth = 2.dp,
             )
         }
@@ -463,7 +443,7 @@ private fun PhotoThumb(
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(Color(0xCC08090D))
-                    .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                    .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
@@ -480,15 +460,10 @@ private fun PhotoThumb(
 
 @Composable
 private fun AddPhotoTile(enabled: Boolean, onClick: () -> Unit) {
-    val palette = LocalGlassPalette.current
-    val shape = RoundedCornerShape(20.dp)
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.92f else 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 800f),
-        label = "add_photo_press",
-    )
+    val c = LocalGlassColors.current
+    val shape = RoundedCornerShape(22.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressScale = rememberPressScale(interaction, enabled)
     Column(
         modifier = Modifier
             .size(96.dp)
@@ -497,13 +472,12 @@ private fun AddPhotoTile(enabled: Boolean, onClick: () -> Unit) {
                 scaleY = pressScale
             }
             .clip(shape)
-            .background(palette.accent.copy(alpha = if (enabled) 0.08f else 0.03f))
-            .border(1.dp, palette.accent.copy(alpha = if (enabled) 0.35f else 0.15f), shape)
+            .background(c.accent.copy(alpha = if (enabled) 0.08f else 0.03f))
+            .border(0.8.dp, c.accent.copy(alpha = if (enabled) 0.38f else 0.15f), shape)
             .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(color = palette.accent.copy(alpha = 0.3f)),
+                interactionSource = interaction,
+                indication = null,
                 enabled = enabled,
-                role = Role.Button,
                 onClick = onClick,
             ),
         verticalArrangement = Arrangement.Center,
@@ -512,54 +486,52 @@ private fun AddPhotoTile(enabled: Boolean, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = "Добавить фото",
-            tint = palette.accent.copy(alpha = if (enabled) 0.9f else 0.4f),
+            tint = c.accent.copy(alpha = if (enabled) 0.9f else 0.4f),
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.size(3.dp))
         Text(
             text = "Ещё фото",
-            color = Color.White.copy(alpha = if (enabled) 0.65f else 0.3f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.labelSmall,
+            color = c.textSecondary,
         )
     }
 }
 
 @Composable
 private fun LoadingCard(state: ImportUiState.Loading) {
-    val palette = LocalGlassPalette.current
+    val c = LocalGlassColors.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 15.dp),
+        shape = RoundedCornerShape(24.dp),
+        padding = PaddingValues(horizontal = 16.dp, vertical = 15.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(
                 modifier = Modifier.size(30.dp),
-                color = palette.accent,
+                color = c.accent,
                 strokeWidth = 3.dp,
             )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Распознаю расписание…",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = c.textPrimary,
                 )
                 Spacer(Modifier.size(3.dp))
                 Text(
                     text = "${state.providerTitle} · ${state.model} · ${state.imageCount} фото",
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.size(2.dp))
                 Text(
                     text = "Обычно занимает 5–30 секунд",
-                    color = Color.White.copy(alpha = 0.42f),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textTertiary,
                 )
             }
         }
@@ -568,32 +540,33 @@ private fun LoadingCard(state: ImportUiState.Loading) {
 
 @Composable
 private fun ErrorCard(message: String) {
+    val c = LocalGlassColors.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
+        shape = RoundedCornerShape(24.dp),
+        padding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp),
+            IconBubble(
+                icon = Icons.Rounded.ErrorOutline,
+                tint = c.danger,
+                background = c.danger.copy(alpha = 0.10f),
+                size = 38.dp,
+                iconSize = 19.dp,
+                shape = RoundedCornerShape(12.dp),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Не получилось",
-                    color = Color(0xFFFFD0D0),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
                 )
                 Spacer(Modifier.size(3.dp))
                 Text(
                     text = message,
-                    color = Color.White.copy(alpha = 0.76f),
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
                 )
             }
         }
@@ -606,38 +579,28 @@ private fun SuccessCard(
     onOpenSchedule: () -> Unit,
     onReset: () -> Unit,
 ) {
-    val palette = LocalGlassPalette.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    val c = LocalGlassColors.current
+    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.16f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.35f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(23.dp),
-                )
-            }
+            IconBubble(
+                icon = Icons.Rounded.CheckCircle,
+                tint = c.success,
+                background = c.success.copy(alpha = 0.12f),
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Расписание сохранено",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.textPrimary,
                 )
                 Spacer(Modifier.size(3.dp))
                 Text(
                     text = "${pluralLessons(schedule.totalLessons)} · ${pluralDays(schedule.schoolDays)} · виджет уже обновлён",
-                    color = Color.White.copy(alpha = 0.56f),
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
                 )
             }
         }
@@ -651,12 +614,14 @@ private fun SuccessCard(
                 onClick = onOpenSchedule,
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.CalendarMonth,
+                compact = true,
             )
             SecondaryButton(
                 text = "Новое фото",
                 onClick = onReset,
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.PhotoCamera,
+                compact = true,
             )
         }
     }
@@ -664,15 +629,16 @@ private fun SuccessCard(
 
 @Composable
 private fun ResultPreview(schedule: Schedule, timeFormat: TimeFormat) {
+    val c = LocalGlassColors.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(text = "Что записал AI", modifier = Modifier.padding(top = 2.dp))
+        SectionLabel(text = "Что записал AI", modifier = Modifier.padding(top = 4.dp))
         Weekday.entries.forEach { day ->
             val lessons = schedule.lessonsFor(day)
             if (lessons.isNotEmpty()) {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -680,9 +646,8 @@ private fun ResultPreview(schedule: Schedule, timeFormat: TimeFormat) {
                     ) {
                         Text(
                             text = day.title,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
                         RowBadge(text = pluralLessons(lessons.size))
@@ -693,16 +658,15 @@ private fun ResultPreview(schedule: Schedule, timeFormat: TimeFormat) {
                                 lessons.last().endMin,
                                 timeFormat,
                             ),
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textTertiary,
                         )
                     }
                     Spacer(Modifier.size(6.dp))
                     Text(
                         text = lessons.joinToString(" · ") { it.subject },
-                        color = Color.White.copy(alpha = 0.62f),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -714,22 +678,24 @@ private fun ResultPreview(schedule: Schedule, timeFormat: TimeFormat) {
 
 @Composable
 private fun PrivacyNote() {
+    val c = LocalGlassColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
             imageVector = Icons.Rounded.Lock,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.34f),
+            tint = c.textTertiary,
             modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = "Фото отправляются напрямую выбранному провайдеру AI. API-ключ хранится зашифрованным на устройстве. Проверьте расписание после импорта.",
-            color = Color.White.copy(alpha = 0.4f),
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
+            style = MaterialTheme.typography.bodySmall,
+            color = c.textTertiary,
         )
     }
 }

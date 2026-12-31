@@ -17,47 +17,47 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
-VERSION = "1.5.0"
+VERSION = "2.0.0"
 WIDTH, HEIGHT = 1280, 600
 
 TEXTS = {
     "en": {
-        "alt": "GlassSchool — Android 16 schedule widget in Crimson Glass style",
+        "alt": "GlassSchool — Android 16 schedule widget with Default, Liquid Glass and Frosted Glass styles",
         "eyebrow": "ANDROID 16 · SCHEDULE WIDGET · AI PHOTO IMPORT",
         "subtitle": [
+            "Liquid Glass · Frosted Glass · Default",
             "Next lesson, day and live countdown",
-            "to the bell, break and end of school",
             "AI import · reminders · own background",
         ],
         "badges1": [
             (f"v{VERSION}", True, None),
             ("Android 16", False, "#e0233f"),
-            ("10 themes", False, "#ffb3c1"),
+            ("10 palettes", False, "#ffb3c1"),
         ],
         "badges2": [
             ("Kotlin · Compose", False, "#e0233f"),
-            ("Reminders", False, "#ffb3c1"),
+            ("GlassAlarm UI", False, "#ffb3c1"),
             ("GPL-3.0", False, "#f5c2e7"),
         ],
         "ai_pill": "AI · 7 PHOTOS",
         "strip": "Photo → schedule · Gemini · OpenAI",
     },
     "ru": {
-        "alt": "GlassSchool — виджет расписания для Android 16 в стиле Crimson Glass",
+        "alt": "GlassSchool — виджет расписания для Android 16 в стилях Default, Liquid Glass и Frosted Glass",
         "eyebrow": "ANDROID 16 · ВИДЖЕТ РАСПИСАНИЯ · AI-ИМПОРТ ПО ФОТО",
         "subtitle": [
-            "Следующий урок, день, отсчёт",
-            "до звонка, перемены и конца уроков",
+            "Liquid Glass · Frosted Glass · Обычный",
+            "Следующий урок, день и живой отсчёт",
             "AI-импорт · напоминания · свой фон",
         ],
         "badges1": [
             (f"v{VERSION}", True, None),
             ("Android 16", False, "#e0233f"),
-            ("10 тем", False, "#ffb3c1"),
+            ("10 палитр", False, "#ffb3c1"),
         ],
         "badges2": [
             ("Kotlin · Compose", False, "#e0233f"),
-            ("Напоминания", False, "#ffb3c1"),
+            ("Стиль GlassAlarm", False, "#ffb3c1"),
             ("GPL-3.0", False, "#f5c2e7"),
         ],
         "ai_pill": "AI · 7 ФОТО",

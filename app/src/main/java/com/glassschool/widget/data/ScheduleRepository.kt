@@ -151,7 +151,9 @@ class ScheduleRepository(context: Context) {
         val savedName = prefs.getString(KEY_CUSTOM_FONT_NAME, "").orEmpty()
         val fontFile = customFontFile()
         val hasFont = savedName.isNotBlank() && fontFile.exists() && fontFile.length() > 1024L
+        val style = StyleMode.fromName(prefs.getString(KEY_STYLE, StyleMode.LIQUID_GLASS.name))
         return AppearanceSettings(
+            style = style,
             fontScale = scale,
             timeFormat = timeFormat,
             fontPreset = preset,
@@ -165,6 +167,7 @@ class ScheduleRepository(context: Context) {
         val clean = settings.normalized()
         val keepCustomFont = clean.hasCustomFont && File(clean.customFontPath).exists()
         prefs.edit()
+            .putString(KEY_STYLE, clean.style.name)
             .putFloat(KEY_FONT_SCALE, clean.fontScale)
             .putString(KEY_TIME_FORMAT, clean.timeFormat.name)
             .putString(KEY_FONT_PRESET, clean.fontPreset.name)
@@ -307,6 +310,7 @@ class ScheduleRepository(context: Context) {
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_THEME = "app_theme"
         private const val KEY_AI = "ai_settings_v1"
+        private const val KEY_STYLE = "appearance_style"
         private const val KEY_FONT_SCALE = "appearance_font_scale"
         private const val KEY_TIME_FORMAT = "appearance_time_format"
         private const val KEY_FONT_PRESET = "appearance_font_preset"
