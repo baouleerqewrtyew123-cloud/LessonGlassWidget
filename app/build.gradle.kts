@@ -15,8 +15,8 @@ android {
         applicationId = "com.glassschool.widget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.0.0"
+        versionCode = 8
+        versionName = "2.0.1"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -39,9 +39,9 @@ android {
             isMinifyEnabled = false
         }
         release {
-            // No R8 so the CI-built APK stays predictable without an emulator run.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 code shrinking + resource shrinking: the release APK is much lighter, like GlassTavern.
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
